@@ -1,0 +1,108 @@
+diff --git a/src/ZKNOX_dilithium65.sol b/src/ZKNOX_dilithium65.sol
+index 8e00092..08c02af 100644
+--- a/src/ZKNOX_dilithium65.sol
++++ b/src/ZKNOX_dilithium65.sol
+@@ -52,14 +52,21 @@ contract ZKNOX_dilithium65 is ISigVerifier {
+     /// @notice the bound Keccak-f[1600] helper
+     address public immutable f1600Helper;
+ 
++    /// @notice the helper's EXTCODEHASH as the host chain reports it. On Aevum
++    ///         (Polygon CDK, cdk-erigon) EXTCODEHASH is not keccak256(code), so the
++    ///         keccak check runs once on the code itself in the constructor and
++    ///         verify compares against the chain's own value (spike QDay, 25/11/2026).
++    bytes32 public immutable f1600HelperHash;
++
+     error BadHelper();
+     error InvalidSignatureLength();
+     error ContextTooLong();
+     error BadKeyLength();
+ 
+     constructor(address helper) {
+-        if (helper.codehash != F1600_CODEHASH) revert BadHelper();
++        if (keccak256(helper.code) != F1600_CODEHASH) revert BadHelper();
+         f1600Helper = helper;
++        f1600HelperHash = helper.codehash;
+     }
+ 
+     /**
+@@ -91,7 +98,7 @@ contract ZKNOX_dilithium65 is ISigVerifier {
+         returns (bool)
+     {
+         if (signature.length != 3309) revert InvalidSignatureLength();
+-        if (f1600Helper.codehash != F1600_CODEHASH) revert BadHelper();
++        if (f1600Helper.codehash != f1600HelperHash) revert BadHelper();
+ 
+         if (!checkPubKeyCalldata65(pk)) revert BadPubKeyBlob();
+ 
+@@ -113,7 +120,7 @@ contract ZKNOX_dilithium65 is ISigVerifier {
+         if (signature.length != 3309) {
+             return 0xFFFFFFFF;
+         }
+-        if (f1600Helper.codehash != F1600_CODEHASH) revert BadHelper();
++        if (f1600Helper.codehash != f1600HelperHash) revert BadHelper();
+ 
+         if (!checkPubKeyCalldata65(pk)) revert BadPubKeyBlob();
+ 
+diff --git a/src/ZKNOX_dilithium_core_packed.sol b/src/ZKNOX_dilithium_core_packed.sol
+index 63fb93a..9dd943f 100644
+--- a/src/ZKNOX_dilithium_core_packed.sol
++++ b/src/ZKNOX_dilithium_core_packed.sol
+@@ -190,13 +190,13 @@ function encodePubKeyFlat(uint256[][][] memory aHat, bytes memory tr, uint256[][
+         uint256[] memory poly = f < 16 ? aHat[f / 4][f % 4] : t1[f - 16];
+         if (poly.length != 32) revert BadLength();
+         assembly ("memory-safe") {
+-            mcopy(add(add(key, 32), mul(f, POLY_BYTES)), poly, POLY_BYTES)
++            { let cpD := add(add(key, 32), mul(f, POLY_BYTES)) let cpS := poly let cpL := POLY_BYTES let cpF := and(cpL, not(31)) for { let cpO := 0 } lt(cpO, cpF) { cpO := add(cpO, 32) } { mstore(add(cpD, cpO), mload(add(cpS, cpO))) } let cpR := sub(cpL, cpF) if cpR { let cpM := sub(shl(mul(sub(32, cpR), 8), 1), 1) mstore(add(cpD, cpF), or(and(mload(add(cpS, cpF)), not(cpM)), and(mload(add(cpD, cpF)), cpM))) } } // shanghai: remplace mcopy (Aevum n'a pas MCOPY)
+         }
+     }
+     assembly ("memory-safe") {
+         let t := add(add(key, 32), mul(KEY_POLYS, POLY_BYTES))
+         mstore(t, 64)
+-        mcopy(add(t, 32), add(tr, 32), 64)
++        { let cpD := add(t, 32) let cpS := add(tr, 32) let cpL := 64 let cpF := and(cpL, not(31)) for { let cpO := 0 } lt(cpO, cpF) { cpO := add(cpO, 32) } { mstore(add(cpD, cpO), mload(add(cpS, cpO))) } let cpR := sub(cpL, cpF) if cpR { let cpM := sub(shl(mul(sub(32, cpR), 8), 1), 1) mstore(add(cpD, cpF), or(and(mload(add(cpS, cpF)), not(cpM)), and(mload(add(cpD, cpF)), cpM))) } } // shanghai: remplace mcopy (Aevum n'a pas MCOPY)
+     }
+ }
+ 
+@@ -580,7 +580,7 @@ function _matvecRowSplit(uint256[][] memory aRow, uint256 zs, uint256[] memory t
+             let scratch := mload(0x40)
+             mstore(0x40, add(scratch, 0x1000))
+             for { let j := 0 } lt(j, 4) { j := add(j, 1) } {
+-                mcopy(add(scratch, mul(j, 1056)), add(mload(add(aRow, add(32, shl(5, j)))), 32), 1024)
++                { let cpD := add(scratch, mul(j, 1056)) let cpS := add(mload(add(aRow, add(32, shl(5, j)))), 32) let cpL := 1024 let cpF := and(cpL, not(31)) for { let cpO := 0 } lt(cpO, cpF) { cpO := add(cpO, 32) } { mstore(add(cpD, cpO), mload(add(cpS, cpO))) } let cpR := sub(cpL, cpF) if cpR { let cpM := sub(shl(mul(sub(32, cpR), 8), 1), 1) mstore(add(cpD, cpF), or(and(mload(add(cpS, cpF)), not(cpM)), and(mload(add(cpD, cpF)), cpM))) } } // shanghai: remplace mcopy (Aevum n'a pas MCOPY)
+             }
+             pa := scratch
+         }
+@@ -653,7 +653,7 @@ function _matvecRowInvCSplit(
+             let scratch := mload(0x40)
+             mstore(0x40, add(scratch, 0x1080))
+             for { let j := 0 } lt(j, 4) { j := add(j, 1) } {
+-                mcopy(add(scratch, mul(j, 1056)), add(mload(add(aRow, add(32, shl(5, j)))), 32), 1024)
++                { let cpD := add(scratch, mul(j, 1056)) let cpS := add(mload(add(aRow, add(32, shl(5, j)))), 32) let cpL := 1024 let cpF := and(cpL, not(31)) for { let cpO := 0 } lt(cpO, cpF) { cpO := add(cpO, 32) } { mstore(add(cpD, cpO), mload(add(cpS, cpO))) } let cpR := sub(cpL, cpF) if cpR { let cpM := sub(shl(mul(sub(32, cpR), 8), 1), 1) mstore(add(cpD, cpF), or(and(mload(add(cpS, cpF)), not(cpM)), and(mload(add(cpD, cpF)), cpM))) } } // shanghai: remplace mcopy (Aevum n'a pas MCOPY)
+             }
+             pa := scratch
+         }
+diff --git a/src/ZKNOX_dilithium_utils.sol b/src/ZKNOX_dilithium_utils.sol
+index 7a2ff87..afc4f95 100644
+--- a/src/ZKNOX_dilithium_utils.sol
++++ b/src/ZKNOX_dilithium_utils.sol
+@@ -450,6 +450,6 @@ function slice(bytes memory data, uint256 start, uint256 len) pure returns (byte
+     assembly {
+         let src := add(add(data, 32), start)
+         let dst := add(b, 32)
+-        mcopy(dst, src, len)
++        { let cpD := dst let cpS := src let cpL := len let cpF := and(cpL, not(31)) for { let cpO := 0 } lt(cpO, cpF) { cpO := add(cpO, 32) } { mstore(add(cpD, cpO), mload(add(cpS, cpO))) } let cpR := sub(cpL, cpF) if cpR { let cpM := sub(shl(mul(sub(32, cpR), 8), 1), 1) mstore(add(cpD, cpF), or(and(mload(add(cpS, cpF)), not(cpM)), and(mload(add(cpD, cpF)), cpM))) } } // shanghai: remplace mcopy (Aevum n'a pas MCOPY)
+     }
+ }
+diff --git a/src/ZKNOX_shake_fast.sol b/src/ZKNOX_shake_fast.sol
+index 47130a4..22cf4d4 100644
+--- a/src/ZKNOX_shake_fast.sol
++++ b/src/ZKNOX_shake_fast.sol
+@@ -159,7 +159,7 @@ function _absorbFast170(uint256[25] memory st, bytes memory input, address helpe
+         bytes memory last = new bytes(136);
+         assembly ("memory-safe") {
+             let dst := add(last, 32)
+-            mcopy(dst, ptr, rem)
++            { let cpD := dst let cpS := ptr let cpL := rem let cpF := and(cpL, not(31)) for { let cpO := 0 } lt(cpO, cpF) { cpO := add(cpO, 32) } { mstore(add(cpD, cpO), mload(add(cpS, cpO))) } let cpR := sub(cpL, cpF) if cpR { let cpM := sub(shl(mul(sub(32, cpR), 8), 1), 1) mstore(add(cpD, cpF), or(and(mload(add(cpS, cpF)), not(cpM)), and(mload(add(cpD, cpF)), cpM))) } } // shanghai: remplace mcopy (Aevum n'a pas MCOPY)
+             mstore8(add(dst, rem), 0x1f)
+             mstore(add(dst, 104), xor(mload(add(dst, 104)), 0x80))
+             ptr := dst

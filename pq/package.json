@@ -1,0 +1,12 @@
+{
+  "name": "@aevum-agent-pay/pq",
+  "private": true,
+  "type": "module",
+  "description": "ML-DSA-65 owner signer: keygen, key blob for the on-chain verifier, policy signatures",
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "dependencies": {
+    "@noble/hashes": "^2.0.1",
+    "@noble/post-quantum": "^0.5.4",
+    "ethers": "^6.16.0"
+  }
+}
