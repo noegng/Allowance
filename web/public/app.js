@@ -51,6 +51,14 @@ function paper(inv) {
   $('#flying').appendChild(el);
   return { el, m };
 }
+function drawChutes() {
+  const svg = $('#chutes'); if (!svg) return; const r = svg.getBoundingClientRect(), d = $('#check').getBoundingClientRect();
+  const y0 = d.top + d.height / 2 - r.top, W = r.width;
+  svg.setAttribute('viewBox', `0 0 ${W} ${r.height}`);
+  svg.innerHTML = ['ok', 'hold', 'bad'].map((k) => { const tr = $(trayOf[k]).getBoundingClientRect(), y1 = tr.top + tr.height / 2 - r.top;
+    return `<path data-k="${k}" d="M-4 ${y0} C ${W * .55} ${y0}, ${W * .45} ${y1}, ${W + 4} ${y1}"/>`; }).join('');
+}
+const beltStart = () => { const b = document.querySelector('.belt').getBoundingClientRect(), s = $('#sorter').getBoundingClientRect(); return [b.left - s.left + b.width / 2, b.top - s.top + b.height / 2 - 26]; };
 const at = (el, [x, y], s = 1) => `translate(${x - el.offsetWidth / 2}px, ${y - el.offsetHeight / 2}px) scale(${s})`;
 function clearSorter() {
   run++; $('#flying').innerHTML = ''; document.querySelectorAll('.pile').forEach((p) => (p.innerHTML = ''));
@@ -69,14 +77,15 @@ async function moveTo(el, pos, ms, s = 1) {
 // one invoice through the whole machine; returns false if a newer scene took over
 async function sortOne(inv, caption) {
   const my = run, { el, m } = paper(inv);
-  el.style.transform = at(el, center($('.agent')), .7);
+  el.style.transform = at(el, beltStart(), .7);
   $('#caption').innerHTML = caption || '';
   document.querySelector('.belt').classList.add('run');
   await moveTo(el, center($('#check')), 900); if (my !== run) return false;
   $('#lamp').className = 'lamp scan'; await sleep(900); if (my !== run) return false;
   el.querySelector('.stamp').classList.add('go'); $('#lamp').className = 'lamp ' + m.cls;
   await sleep(700); if (my !== run) return false;
-  await moveTo(el, center($(trayOf[m.cls])), 700, .4); if (my !== run) return false;
+  const ch = document.querySelector(`#chutes path[data-k="${m.cls}"]`); ch?.classList.add('on');
+  await moveTo(el, center($(trayOf[m.cls])), 700, .4); ch?.classList.remove('on'); if (my !== run) return false;
   el.remove(); addToPile(m.cls); document.querySelector('.belt').classList.remove('run');
   return true;
 }
@@ -91,12 +100,12 @@ const EX = () => ({
 let liveOn = false;
 const SCENES = {
   async arrive() {
-    clearSorter(); const { el } = paper(EX().real); el.style.transform = at(el, center($('.agent')), .7);
+    clearSorter(); const { el } = paper(EX().real); el.style.transform = at(el, beltStart(), .7);
     if (!RM) el.animate([{ opacity: 0, transform: el.style.transform + ' translateY(-30px)' }, { opacity: 1, transform: el.style.transform }], { duration: 500, easing: 'ease-out' });
     $('#caption').innerHTML = `<b>An invoice for ${money(EX().real.amount)}</b>, payable to ${esc(short(S.dep.supplier))}.`;
   },
   async check() {
-    clearSorter(); const my = run, { el } = paper(EX().real); el.style.transform = at(el, center($('.agent')), .7);
+    clearSorter(); const my = run, { el } = paper(EX().real); el.style.transform = at(el, beltStart(), .7);
     document.querySelector('.belt').classList.add('run');
     await moveTo(el, center($('#check')), 900); if (my !== run) return;
     $('#lamp').className = 'lamp scan'; $('#caption').innerHTML = '<b>Allowance checks the payee and the amount.</b> The agent has no other way to pay.';
@@ -125,6 +134,17 @@ async function liveLoop(my) {
   }
   liveOn = false;
 }
+function fillStory() {
+  const real = S.dep.supplier, fake = lookAlike(), amt = EX().real.amount, cap = S.policy.perPayment;
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set('m1amt', money(amt)); set('m1addr', short(real)); set('t1who', short(real)); set('t1amt', money(amt)); set('t1lim', `Within the ${money(cap)} allowance per invoice?`);
+  set('r1amt', money(amt)); set('r1addr', short(real)); set('r1lim', `${money(amt)} of ${money(cap)}`); set('m2addr', short(STRANGER));
+  const chars = (a, b) => [...a].map((c, i) => `<i class="${c.toLowerCase() === b[i].toLowerCase() ? (i < 6 || i >= a.length - 4 ? 's' : '') : 'd'}">${esc(c)}</i>`).join('');
+  $('#c1real').innerHTML = chars(real, fake); $('#c1fake').innerHTML = chars(fake, real);
+  const last = EV.filter((e) => e.name === 'InvoiceDecision').slice(0, 3);
+  $('#blocks').innerHTML = last.map((e) => { const m = meaning(e.outcome, e.reason, e.payTo, e.amount);
+    return `<a class="blk" href="${ex('tx/' + e.tx)}" target="_blank" rel="noopener"><span class="n">block ${e.block}</span><span>${esc(m.head)}</span><span class="res ${m.cls}">${m.stamp}</span></a>`; }).join('');
+}
 function wireStory() {
   const steps = [...document.querySelectorAll('.step')];
   let current = null;
@@ -135,6 +155,8 @@ function wireStory() {
   };
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) go(e.target); }), { rootMargin: '-45% 0px -45% 0px' });
   steps.forEach((s) => io.observe(s));
+  addEventListener('scroll', () => { if ($('#story').getBoundingClientRect().top > innerHeight * .45 && current !== steps[0]) go(steps[0]); }, { passive: true });
+  $('#story').classList.add('ready'); fillStory(); drawChutes(); new ResizeObserver(() => drawChutes()).observe($('#sorter'));
   SCENES.arrive(); steps[0].classList.add('on'); current = steps[0];
 }
 
@@ -176,7 +198,14 @@ async function runTrick(k, btn) {
 }
 function renderLab() {
   const list = tricks();
-  $('#tricks').innerHTML = list.map((k, i) => `<button class="trick rv-item" data-i="${i}" aria-pressed="false" style="transition-delay:${i * 70}ms"><b>${esc(k.t)}</b><span class="d">${esc(k.d)}</span><span class="pay">${money(k.amount)} · ${esc(short(k.payTo))}</span></button>`).join('');
+  const thumbs = [
+    '<span class="acme">A</span>',
+    '<span class="th addr"><i></i><i class="d"></i><i></i></span>',
+    '<span class="th env"><svg viewBox="0 0 40 30"><rect x="2" y="4" width="36" height="24" rx="3"/><path d="M3 6l17 13L37 6"/></svg><i></i></span>',
+    '<span class="th bill"><i style="width:75%"></i><b></b></span>',
+    '<span class="th bill"><i style="width:100%" class="x"></i><b></b></span>',
+  ];
+  $('#tricks').innerHTML = list.map((k, i) => `<button class="trick rv-item" data-i="${i}" aria-pressed="false" style="transition-delay:${i * 70}ms"><span class="thumb" aria-hidden="true">${thumbs[i]}</span><b>${esc(k.t)}</b><span class="d">${esc(k.d)}</span><span class="pay">${money(k.amount)} · ${esc(short(k.payTo))}</span></button>`).join('');
   $('#tricks').onclick = (e) => { const b = e.target.closest('.trick'); if (b) runTrick(list[b.dataset.i], b); };
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); setTimeout(() => { if (!document.querySelector('.trick[aria-pressed="true"]')) runTrick(list[1], document.querySelector('.trick[data-i="1"]')); }, 600); } }, { threshold: .5 }).observe($('#desk'));
 }
@@ -185,7 +214,10 @@ function renderLab() {
 function renderLimits() {
   const p = S.policy, sp = S.spent, se = S.session, max = p.perPayment * 3, pct = (v) => (100 * v / max).toFixed(2) + '%';
   $('#scale').innerHTML = `<div class="z ok" style="width:${pct(p.perPayment)}">paid</div><div class="z hold" style="width:${pct(p.perPayment)}">waits</div><div class="z bad" style="flex:1">blocked</div>
-    <span class="tick" style="left:0;transform:none">$0</span><span class="tick" style="left:${pct(p.perPayment)}">${money(p.perPayment)}</span><span class="tick" style="left:${pct(2 * p.perPayment)}">${money(2 * p.perPayment)}</span>`;
+    <span class="tick" style="left:0;transform:none">$0</span><span class="tick" style="left:${pct(p.perPayment)}">${money(p.perPayment)}</span><span class="tick" style="left:${pct(2 * p.perPayment)}">${money(2 * p.perPayment)}</span>` +
+    [[p.perPayment / 2, 'real invoice'], [p.perPayment * 1.5, 'bigger bill'], [p.perPayment * 5, 'crazy bill']].map(([v, l]) => {
+      const off = v > max, x = off ? '100%' : pct(v);
+      return `<span class="tag-pin${off ? ' off' : ''}" style="left:${x}"><span>${money(v)} · ${l}${off ? ' →' : ''}</span></span>`; }).join('');
   $('#scaleLegend').innerHTML = `<div class="ok"><b>Up to ${money(p.perPayment)}</b>paid on its own, to approved suppliers</div>
     <div class="hold"><b>Up to ${money(2 * p.perPayment)}</b>waits for the owner, like any look-alike address</div>
     <div class="bad"><b>Above, or unknown payee</b>blocked</div>`;
@@ -209,7 +241,9 @@ function renderSlips() {
        <span class="ro">Only the owner answers, from their own device. Approving a look-alike also takes the quantum-safe key.</span></article>`
     : `<article class="slip done rv-item" style="transition-delay:${i * 90}ms"><span class="tag ${p.status === 'PAID' ? 'ok' : 'bad'}">${p.status === 'PAID' ? 'Approved' : 'Rejected'}</span><div class="when">${when(timeOf(p.id)) || 'Earlier'} UTC</div>
        <h3>${p.status === 'PAID' ? 'The owner approved' : 'The owner rejected'}</h3><p>${what(p)}.</p></article>`;
-  $('#slips').innerHTML = open.length || done.length ? [...open, ...done].map(card).join('') : '<p class="fine">Nothing is waiting: every payment so far was within the allowance.</p>';
+  const phone = (html) => `<div class="phone rv-item"><div class="ph-bar"><span>9:41</span><span class="ph-ic"><i></i><i></i><i></i></span></div><div class="ph-app"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14h4"/></svg>Allowance<span>now</span></div>${html}</div>`;
+  $('#slips').innerHTML = !open.length && !done.length ? '<p class="fine">Nothing is waiting: every payment so far was within the allowance.</p>'
+    : `${open.length ? `<div class="phone-col">${phone(open.slice(0, 1).map(card).join(''))}<p class="fine">What the owner sees on their phone.</p></div>` : ''}<div class="done-col">${[...open.slice(1), ...done].map(card).join('')}</div>`;
 }
 
 // ------------------------------------------------------------------ 160 trapped invoices, filled by the scroll
