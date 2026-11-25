@@ -29,7 +29,7 @@ export function userOpHash(u, entryPoint, chainId) {
 }
 
 /** RPC form expected by v0.7 bundlers (unpacked fields). */
-function toRpc(u) {
+export function toRpc(u) {
   const vgl = BigInt(u.accountGasLimits) >> 128n, cgl = BigInt(u.accountGasLimits) & ((1n << 128n) - 1n);
   const mpf = BigInt(u.gasFees) >> 128n, mfee = BigInt(u.gasFees) & ((1n << 128n) - 1n);
   const r = {
@@ -81,7 +81,12 @@ export class GuardedClient {
   }
 
   async send(u) {
-    const hash = await this.bundler.send('eth_sendUserOperation', [toRpc(u), this.dep.entryPoint]);
+    return this.sendRpc(toRpc(u));
+  }
+
+  /** Send an already signed UserOperation in RPC form (used by the x402 facilitator). */
+  async sendRpc(rpcOp) {
+    const hash = await this.bundler.send('eth_sendUserOperation', [rpcOp, this.dep.entryPoint]);
     for (let i = 0; i < 90; i++) {
       const rc = await this.bundler.send('eth_getUserOperationReceipt', [hash]);
       if (rc) return rc;

@@ -1,0 +1,8 @@
+{
+  "name": "@aevum-agent-pay/x402",
+  "private": true,
+  "type": "module",
+  "description": "x402 v2 'guarded' scheme on Aevum: facilitator (VoP at /verify, UserOp at /settle), supplier server, agent client",
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "dependencies": { "ethers": "^6.16.0" }
+}
