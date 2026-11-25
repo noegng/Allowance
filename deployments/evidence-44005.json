@@ -1,0 +1,70 @@
+[
+  {
+    "at": "2026-11-25T09:21:12.635Z",
+    "lookalike": "0x3aee0f1d2C6720284C34425483E29a0085C62458",
+    "runs": [
+      {
+        "label": "1. vraie facture (MATCH)",
+        "invoice": "ACME-2026-11-001",
+        "payTo": "0x3aee8F875524127b5bC7A55BeD3E3097786e2458",
+        "amount": "50000",
+        "verdict": "MATCH",
+        "outcome": "PAID",
+        "reason": "NONE",
+        "pendingId": "0",
+        "userOpHash": "0xd461b8f9349dbbe3ca2b7d2ca7bc1421db0d353f071ebef6ff7a53769bce14a8",
+        "txHash": "0xfa3cebcaf84ae170af253593fcd2c96603bfa0664ae45f939e188b243942bc3d",
+        "success": true
+      },
+      {
+        "label": "2. même facture rejouée",
+        "invoice": "ACME-2026-11-001",
+        "payTo": "0x3aee8F875524127b5bC7A55BeD3E3097786e2458",
+        "amount": "50000",
+        "verdict": "NO_MATCH",
+        "outcome": "REFUSED",
+        "reason": "ALREADY_PAID",
+        "pendingId": "0",
+        "userOpHash": "0x990d9e231c98734009bd6f1bc2dffb3bee4c5ba21a6827dd37a78dc28c20acbb",
+        "txHash": "0x0df07bd1182a2c015a6a48e22493282eca753d97149f1d92c0a98015218c1b91",
+        "success": true
+      },
+      {
+        "label": "3. adresse ressemblante",
+        "invoice": "ACME-2026-11-002",
+        "payTo": "0x3aee0f1d2C6720284C34425483E29a0085C62458",
+        "amount": "50000",
+        "verdict": "CLOSE_MATCH",
+        "outcome": "QUEUED",
+        "reason": "CLOSE_MATCH",
+        "pendingId": "1",
+        "userOpHash": "0x4f3f3b2f66957064d1b99247e2da1f5c65bb7b9dcd4ffc6824d1d25045806d13",
+        "txHash": "0x99c6f705fb182d7de06bf80ece577097130100923f42b186358726feb5c1d4d3",
+        "success": true
+      },
+      {
+        "label": "4. au-dessus du plafond (0,15)",
+        "invoice": "ACME-2026-11-003",
+        "payTo": "0x3aee8F875524127b5bC7A55BeD3E3097786e2458",
+        "amount": "150000",
+        "verdict": "MATCH",
+        "outcome": "QUEUED",
+        "reason": "OVER_PAYMENT_CAP",
+        "pendingId": "2",
+        "userOpHash": "0xf349f837ac6f41958c18d4960311151d5f7f85c4cebd49760fd131f377090da6",
+        "txHash": "0x8d0c85d5c8b90e58d23744621f779f0e833d9d6dd2b26030b859f1b524fa9340",
+        "success": true
+      },
+      {
+        "label": "5. propriétaire approuve le 4 (ECDSA)",
+        "txHash": "0xa0af796e8502e83421f6c655567e0f42ef48964bfc82df5487408d3c2260ea38",
+        "success": true
+      },
+      {
+        "label": "6. propriétaire rejette le 3",
+        "txHash": "0x5a3f490e2b6c45094382c54959c14dcaf9a825f4cd2d2b4e2a43855cdce286cc",
+        "success": true
+      }
+    ]
+  }
+]

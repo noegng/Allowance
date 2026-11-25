@@ -201,9 +201,9 @@ contract GuardedAccount is BaseAccount {
         view
         returns (Outcome, Reason, PayeeDirectory.Verdict v)
     {
+        (v,) = directory.verdict(agentId, payTo); // always reported, even when another rule refuses first
         if (paid[invoiceKey(agentId, invoiceId)]) return (Outcome.REFUSED, Reason.ALREADY_PAID, v);
         if (!allowedSupplier[agentId]) return (Outcome.REFUSED, Reason.SUPPLIER_NOT_ALLOWED, v);
-        (v,) = directory.verdict(agentId, payTo);
         if (v == PayeeDirectory.Verdict.NO_MATCH) return (Outcome.REFUSED, Reason.NO_MATCH, v);
         Policy memory p = policy;
         if (amount > 2 * uint256(p.perPaymentCap)) return (Outcome.REFUSED, Reason.OVER_PAYMENT_CAP, v);

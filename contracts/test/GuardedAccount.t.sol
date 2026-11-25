@@ -105,6 +105,9 @@ contract GuardedAccountTest is Test {
         assertEq(usd.balanceOf(realPayee), 40e6);
         (,uint8 strikes,) = acct.sessions(agent.addr);
         assertEq(strikes, 0);
+        (, GuardedAccount.Reason r, PayeeDirectory.Verdict v) = acct.check(supplierId, realPayee, 40e6, "INV-1");
+        assertEq(uint8(r), uint8(GuardedAccount.Reason.ALREADY_PAID));
+        assertEq(uint8(v), uint8(PayeeDirectory.Verdict.MATCH)); // the true verdict, not a default
     }
 
     function test_noMatch_isRefused_andStrikes_thenSuspended() public {
