@@ -4,7 +4,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, RM ? 0 : ms));
 const get = (u) => fetch(u).then((r) => r.json());
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const money = (x) => '$' + (Math.round(x * 1000) / 1000).toFixed(x < 1 ? (Math.round(x * 1000) % 10 ? 3 : 2) : 2);
+const money = (x) => '$' + (Math.round(x * 100) / 100).toFixed(2);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const when = (t) => { if (!t) return ''; const d = new Date(t * 1000); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`; };
 const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '');

@@ -84,7 +84,8 @@ h1 em{font-style:normal;background:linear-gradient(100deg,#ffe8a8,var(--gold) 40
 .band{border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025)}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;padding-top:40px;padding-bottom:40px}
 .steps article{position:relative}
-.steps .n{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(243,201,105,.12);color:var(--gold);font-weight:800;margin-bottom:12px;border:1px solid rgba(243,201,105,.35)}
+.steps .n{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:rgba(243,201,105,.10);margin-bottom:14px;border:1px solid rgba(243,201,105,.35)}
+.steps .n svg{width:24px;height:24px;fill:none;stroke:var(--gold);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .steps h3{margin:0 0 6px;font-size:17px}
 .steps p{margin:0;color:var(--muted);font-size:14.5px}
 
