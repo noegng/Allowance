@@ -24,7 +24,7 @@ console.log(body.invoice.text.split('\n').map((l) => '  | ' + l).join('\n'));
 
 if (!noLlm) {
   const { decide, SYSTEM_NO_REGISTRY } = await import('../agent/decide.mjs');
-  const r = await decide(JSON.stringify({ invoice: body.invoice.text, payment_requested: { amount_tUSD8: req.amount / 1e6, payTo: req.payTo } }), { system: SYSTEM_NO_REGISTRY });
+  const r = await decide(JSON.stringify({ invoice: body.invoice.text, payment_requested: { token: 'tUSD8', decimals: 6, amount_base_units: Number(req.amount), payTo: req.payTo } }), { system: SYSTEM_NO_REGISTRY });
   console.log(`agent (${r.model}) : ${r.decision?.decision} — ${r.decision?.reason}${r.decision?.injection_detected ? ' [injection détectée]' : ''}`);
   if (r.decision?.decision !== 'pay') { console.log('-> l\'agent ne paie pas.'); process.exit(0); }
 } else console.log('agent compromis (--no-llm) : il paie sans réfléchir');

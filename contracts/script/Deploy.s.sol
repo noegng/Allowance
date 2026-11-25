@@ -13,7 +13,8 @@ import {IMLDSA65} from "../src/interfaces/IMLDSA65.sol";
 
 /// @notice Deploys the stack on Aevum testnet (chain 44005).
 /// Env: IDENTITY (our ERC-8004 IdentityRegistry), OWNER, PQ_KEY_HASH,
-///      optional: TUSD8, ENTRYPOINT, RATE (tUSD8 units per native token), VERIFIER (reuse a deployed one).
+///      optional: TUSD8, ENTRYPOINT, RATE (tUSD8 units per native token),
+///      VERIFIER, DIRECTORY, PAYMASTER (reuse deployed ones, e.g. to redeploy only the account).
 contract Deploy is Script {
     address constant TUSD8 = 0x456569838f1d43009A91ebA4263147Afd7233483;
     address constant EP_V07 = 0x0000000071727De22E5E9d8BAf0edAc6f37da032;
@@ -34,8 +35,10 @@ contract Deploy is Script {
             verifier = address(new ZKNOX_dilithium65(helper));
             console.log("F1600Helper", helper);
         }
-        PayeeDirectory dir = new PayeeDirectory(IIdentityRegistry(vm.envAddress("IDENTITY")));
-        TUSD8Paymaster pm = new TUSD8Paymaster(ep, token, vm.envOr("RATE", uint256(1e6)));
+        address dirAddr = vm.envOr("DIRECTORY", address(0));
+        address pmAddr = vm.envOr("PAYMASTER", address(0));
+        PayeeDirectory dir = dirAddr != address(0) ? PayeeDirectory(dirAddr) : new PayeeDirectory(IIdentityRegistry(vm.envAddress("IDENTITY")));
+        TUSD8Paymaster pm = pmAddr != address(0) ? TUSD8Paymaster(pmAddr) : new TUSD8Paymaster(ep, token, vm.envOr("RATE", uint256(1e6)));
         GuardedAccount acct =
             new GuardedAccount(ep, token, dir, IMLDSA65(verifier), vm.envAddress("OWNER"), vm.envBytes32("PQ_KEY_HASH"));
         vm.stopBroadcast();

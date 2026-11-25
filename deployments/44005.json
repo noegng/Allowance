@@ -11,10 +11,17 @@
   "mldsa65Verifier": "0xf4392Bb1c1D22421BfDA47E4063069263f3f65f6",
   "payeeDirectory": "0x2ca2d23e1204eeaB9751d81E96E7C339Bf9e7669",
   "paymaster": "0x8a33919ec8020134D82b32a48EDE321D58982180",
-  "guardedAccount": "0x290e4f3C3460A0af0B490327A9BAB9a400C06159",
+  "guardedAccount": "0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a",
   "owner": "0xCcAB0f039e658e1cB78c0Ed982460622E55a1E70",
   "ownerPqKeyHash": "0xf3133db8c4c2c502b92ec718a003c3dd40e8122c3304e75af01080eb071cf980",
   "agentSession": "0xF31F027A31fB87Db6CAfB6a78c1dC1700E4C84dc",
   "supplier": "0x3aee8F875524127b5bC7A55BeD3E3097786e2458",
-  "deployBlock": 4075899
+  "deployBlock": 4079144,
+  "previousAccounts": [
+    {
+      "address": "0x290e4f3C3460A0af0B490327A9BAB9a400C06159",
+      "deployBlock": 4075899,
+      "note": "first deployment; check() reported a default verdict when ALREADY_PAID/SUPPLIER_NOT_ALLOWED; funds withdrawn by ML-DSA-65 WITHDRAW 0xcb075b25"
+    }
+  ]
 }
