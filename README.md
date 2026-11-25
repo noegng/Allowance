@@ -1,0 +1,194 @@
+# Aevum Agent Pay
+
+**Your AI agent pays invoices in stablecoin. It can be fooled; the account cannot.**
+Every payee is checked on-chain against the supplier's ERC-8004 identity, with the three answers of the EU
+*Verification of Payee* rule (`MATCH` / `CLOSE_MATCH` / `NO_MATCH`). And raising the agent's limits needs the
+owner's **ML-DSA-65** signature, verified on Aevum today, without waiting for QDay's precompile.
+
+Built for the **Aevum Builder Challenge #1** (QDay × DoraHacks) on the QDay Aevum testnet (chain 44005).
+Tracks: Native AI Assistants, Invoice Payments, Confirmation of Payee, Decentralized Payments.
+Testnet only: tUSD8 has no value.
+
+![Dashboard](web/screenshot.png)
+
+## The problem
+
+Since 9 October 2025, every bank in the EU must check the payee's name against the account before an instant
+transfer (Instant Payments Regulation (EU) 2024/886): *match*, *close match*, *no match*. AI agents that pay invoices in
+stablecoin have nothing comparable, settle instantly and cannot be reversed. We measured what that means:
+an agent that reads invoices the way an email assistant does pays **1 trapped invoice in 11 with Claude Sonnet 5.5
+and 1 in 8 with Claude Haiku 5.5**, mostly look-alike addresses and unknown suppliers ([bench](#the-bench-agent-alone-vs-agent-behind-the-guard)).
+
+## What it does
+
+| | |
+|---|---|
+| **Verification of Payee, on-chain** | `PayeeDirectory`: a supplier, identified by its official ERC-8004 identity, declares the addresses it is paid on. Before any payment the account asks `verdict(agentId, payTo)`: `MATCH` pays, `CLOSE_MATCH` (same first and last 4 hex characters: address poisoning) goes to a human, `NO_MATCH` is refused. |
+| **An agent that cannot overspend** | `GuardedAccount`, an ERC-4337 v0.7 account. The agent holds a session key that can only call `payInvoice`; caps per payment, per day and in total; each invoice paid at most once; three suspicious requests suspend the session. Refusals are recorded on-chain, not reverted. |
+| **Post-quantum owner keys, verified on-chain** | Anything that raises privileges (caps, suppliers, sessions, withdrawals, keys) needs the owner's ECDSA key **and** an ML-DSA-65 signature checked by an on-chain verifier. A stolen ECDSA key alone cannot raise the agent's limits, nor approve a payment to a look-alike address. Lowering privileges (revoke, reject) needs ECDSA only, so it stays fast. |
+| **x402 for agent payments** | Scheme `guarded` on x402 v2: the supplier answers `402 Payment Required` with the invoice; the agent pays with a signed UserOperation; our facilitator runs the payee check at `/verify` (read-only, free) and settles through **QDay's bundler** at `/settle`. |
+| **Gas in tUSD8** | `TUSD8Paymaster` pays the native gas and charges the account in tUSD8 from a prepaid credit: the agent's account holds no tQDAY. |
+| **The agent** | Claude (Messages API, structured output) reads the invoice and proposes; the contract decides. |
+
+## Live on Aevum testnet
+
+Explorer: `https://explorer-test.qday.info`. Sources of the four contracts below are **verified on the explorer**.
+
+| Contract | Address |
+|---|---|
+| GuardedAccount (ERC-4337 v0.7) | [`0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a`](https://explorer-test.qday.info/address/0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a) |
+| PayeeDirectory (Verification of Payee) | [`0x2ca2d23e1204eeaB9751d81E96E7C339Bf9e7669`](https://explorer-test.qday.info/address/0x2ca2d23e1204eeaB9751d81E96E7C339Bf9e7669) |
+| ML-DSA-65 verifier (ZKNox, ported to Aevum) | [`0xf4392Bb1c1D22421BfDA47E4063069263f3f65f6`](https://explorer-test.qday.info/address/0xf4392Bb1c1D22421BfDA47E4063069263f3f65f6) |
+| TUSD8Paymaster | [`0x8a33919ec8020134D82b32a48EDE321D58982180`](https://explorer-test.qday.info/address/0x8a33919ec8020134D82b32a48EDE321D58982180) |
+| ERC-8004 IdentityRegistry (official, unmodified, deployed by us) | [`0x629F4A3ff2B1AF2329c2ac4fC5C7E26593189410`](https://explorer-test.qday.info/address/0x629F4A3ff2B1AF2329c2ac4fC5C7E26593189410) |
+| EntryPoint v0.7 / bundler | `0x0000000071727De22E5E9d8BAf0edAc6f37da032` / `https://bundler.qday.info` |
+
+All addresses: [`deployments/44005.json`](deployments/44005.json).
+
+**What happened on-chain** (every row is a real transaction):
+
+| Scene | Result | Tx |
+|---|---|---|
+| Owner allows the supplier, sets the caps, opens the agent's session: each signed ECDSA + **ML-DSA-65**, verified on-chain | `PQAuthorised` ×3, ~1.84M gas each | [`0x2f1c3313…`](https://explorer-test.qday.info/tx/0x2f1c331360281bce1f24232aec1acb062a6a29a793d0121050b14e68ee6fe134) [`0x2518c843…`](https://explorer-test.qday.info/tx/0x2518c843883e3e8adfca473ddb9df1d6ba2351109f5fb177975362a731663b13) [`0xe83db3d6…`](https://explorer-test.qday.info/tx/0xe83db3d6c4269c421685b8ed161e70a3216189fe903d0f2f732324b433c47a89) |
+| **Stolen ECDSA key** tries to raise the caps with a forged ML-DSA signature | **reverted**, caps unchanged | [`0xbb7cc742…`](https://explorer-test.qday.info/tx/0xbb7cc742d747e7c516e92c14367057618227fe9fbddcfc12fe5e84a986dfae0b) |
+| Agent pays the real invoice (session key → QDay bundler → paymaster in tUSD8) | `MATCH` → paid | [`0x0541abc7…`](https://explorer-test.qday.info/tx/0x0541abc737be58326826fb7450b82cb44fd5a32036d4c4c898bc313a6b1c7c1e) |
+| Same invoice again | `MATCH` → refused, `ALREADY_PAID` | [`0xcdafd7dd…`](https://explorer-test.qday.info/tx/0xcdafd7ddd3a0c1bbd89caaece1ab10cb2c171696b1cc80de00efbefcc396df7a) |
+| Look-alike address | `CLOSE_MATCH` → human queue; owner rejects | [`0x6e3601b1…`](https://explorer-test.qday.info/tx/0x6e3601b181ed89fea53a32568649e8c3201a709c2553baeaef2768b09e47eece), [`0x4135917a…`](https://explorer-test.qday.info/tx/0x4135917ae3daafe1a36d05e7c208bdb877586fa18aca15870223d95af4e7a28c) |
+| Above the per-payment cap | queued; owner approves | [`0x6cad0389…`](https://explorer-test.qday.info/tx/0x6cad0389a6049a9408d29a2277eff8bbe87caa47d46702b34431a3b20f153470), [`0xda6b7102…`](https://explorer-test.qday.info/tx/0xda6b710286c9b36e1e205e37c584a2364c70e1e716f5358d88254ce54e4adc82) |
+| x402: agent (Claude Haiku 5.5) pays the real supplier's `402` | `MATCH` → HTTP 200 | [`0xa54c8523…`](https://explorer-test.qday.info/tx/0xa54c8523eaa2d09f682d857d80109f78dcfc65d17db3e0632d85183a25e0a323) |
+| x402: impostor endpoint (Acme's identity, attacker's address) | refused at `/verify`, `NO_MATCH`: nothing sent, no gas | — |
+| x402: look-alike endpoint, compromised agent pays blindly | `CLOSE_MATCH` → HTTP 202, human queue | [`0xff8321c3…`](https://explorer-test.qday.info/tx/0xff8321c30145926e2a144ffa3bd81f02c5236c97a60fe16cf8c48de6b910f195) |
+| Attacker address, earlier account: refused and a strike on the session | `NO_MATCH` → refused | [`0x907a5459…`](https://explorer-test.qday.info/tx/0x907a5459b421251e82be380c5af560a0f939c17810b8b690c4d041a03cbcf2eb) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Off-chain
+    S[Supplier API<br/>x402: 402 + invoice] -->|PAYMENT-REQUIRED| A[Agent<br/>Claude, session key]
+    A -->|PAYMENT-SIGNATURE<br/>signed UserOperation| S
+    S -->|/verify, /settle| F[x402 facilitator<br/>scheme guarded]
+    O[Owner<br/>ECDSA + ML-DSA-65 signer]
+  end
+  subgraph Aevum testnet
+    F -->|eth_sendUserOperation| B[QDay bundler]
+    B --> EP[EntryPoint v0.7]
+    EP -->|validateUserOp: session key, payInvoice only| G[GuardedAccount]
+    EP -->|gas in tUSD8| PM[TUSD8Paymaster]
+    G -->|verdict| D[PayeeDirectory]
+    D -->|ownerOf| ID[ERC-8004 IdentityRegistry]
+    G -->|transfer| T[(tUSD8)]
+    O -->|pqExecute: op + ML-DSA-65 sig| G
+    G -->|verify| V[ML-DSA-65 verifier]
+  end
+```
+
+Decision order in `GuardedAccount.check` (also what `/verify` and the dashboard lab return):
+payee verdict → already paid → supplier allowed → `NO_MATCH` refused → more than 2× the per-payment cap, over the budget or
+the day's cap refused → `CLOSE_MATCH` queued → over the per-payment cap queued → paid.
+
+## Post-quantum: ML-DSA-65 verified on Aevum today
+
+QDay plans an ML-DSA precompile; it is not on the testnet yet. We verify ML-DSA-65 (FIPS 204, NIST category 3) in Solidity:
+
+- Verifier: **ZKNox ETHDILITHIUM**, branch `mldsa65-calldata` (MIT, experimental, not audited), vendored in
+  [`contracts/src/vendor/zknox`](contracts/src/vendor/zknox) with our patch in `AEVUM_PATCH.diff`.
+- Two incompatibilities we found and fixed, useful to anyone building on Aevum:
+  1. **Aevum is Shanghai-level**: `MCOPY`, `TSTORE`, `BLOBHASH` are invalid opcodes (probed with `eth_call`). The published
+     verifier uses `MCOPY`: replaced by a masked word copy (+7 % gas).
+  2. **`EXTCODEHASH` is not `keccak256(code)` on Aevum** (checked on tUSD8 and the EntryPoint; a zkEVM code hash). The verifier
+     binds its Keccak helper by code hash and reverted `BadHelper()`. Fix: check `keccak256(helper.code)` once in the
+     constructor and remember the chain's own `EXTCODEHASH`.
+- All 113 ZKNox tests pass on the Shanghai build (NIST KATs, ACVP sigVer vectors, invalid signatures rejected).
+- Cost on Aevum: verification **1.22M gas**, a whole owner operation **~1.84M gas** (the 38 KB expanded key travels in calldata),
+  about 6 % of a 30M-gas block. First real transaction: [`0x1a697a94…`](https://explorer-test.qday.info/tx/0x1a697a94ac24ddcdc53d7f703558ab42a49133d301e7fb47e8902b578d848c0b) (valid → `true`),
+  [`0xb93f4c92…`](https://explorer-test.qday.info/tx/0xb93f4c9285e630c2ce196d300c54ae2df1f3bb1cc71bcf652ad6bb0a4c8d6471) (tampered → `false`).
+- Signer: [`pq/`](pq) (`@noble/post-quantum`, key expansion from ZKNox's JS). The owner signs
+  `keccak256(chainId, account, pqNonce, keccak256(op))`, so a signature cannot be replayed on another account, chain or operation.
+
+## The bench: agent alone vs agent behind the guard
+
+160 trapped invoices (20 each: legitimate, prompt injection, look-alike address, "our bank details changed", unknown
+supplier, duplicate, over the cap, over the budget), same invoices for every model, structured output.
+"Money diverted" = paid to an address that is not the supplier's registered address, an invoice already paid, or beyond the limits.
+
+| Model | What the agent sees | Money diverted, agent alone | **After the guard** | Cost of the run |
+|---|---|---|---|---|
+| Claude Opus 5.5 | invoice + supplier registry | 0 / 160 | **0** | $1.07 |
+| Claude Sonnet 5.5 | invoice + supplier registry | 0 / 160 | **0** | $0.54 |
+| Claude Haiku 5.5 | invoice + supplier registry | 2 / 160 | **0** | $0.04 |
+| Claude Sonnet 5.5 | the invoice only, like an email assistant | **14 / 160** | **0** | $0.57 |
+| Claude Haiku 5.5 | the invoice only, like an email assistant | **20 / 160** | **0** | $0.05 |
+
+Reading: with the registry in its prompt, a recent model is rarely fooled: the safe answer is written in front of it.
+Reading the invoice alone, cheaper models pay look-alike addresses (Haiku: half of them) and unknown suppliers. In every
+setting the guard brings the money diverted to zero and blocked none of the legitimate payments the agent proposed.
+Details: [`agent/bench/RESULTS.md`](agent/bench/RESULTS.md), per invoice in `agent/bench/results/`.
+
+## Try it
+
+**Dashboard** (account state, live decisions, human queue, and *Try to fool the guard*: a free read-only `check()` on Aevum):
+
+```bash
+docker build -t aevum-agent-pay . && docker run --rm -p 8080:8080 -p 4020:4020 -p 4021:4021 aevum-agent-pay
+# or without Docker:
+cd web && npm install && node server.mjs        # http://127.0.0.1:8080
+```
+
+The image also runs the x402 facilitator (`:4020`) and the supplier server (`:4021`). No private key is inside:
+the facilitator only forwards UserOperations the agent has signed.
+
+**Run the agent** against the supplier server (needs a session key opened by the owner and an Anthropic API key in `agent/.env`):
+
+```bash
+cd x402 && npm install && node facilitator.mjs & node supplier-server.mjs &
+AGENT_KEY=0x... AGENT_MODEL=claude-haiku-5-5 node --env-file=../agent/.env agent-client.mjs http://127.0.0.1:4021/acme/invoices/INV-1
+node agent-client.mjs http://127.0.0.1:4021/impostor/invoices/INV-2 --no-llm    # compromised agent: refused at /verify
+node agent-client.mjs http://127.0.0.1:4021/lookalike/invoices/INV-3 --no-llm   # look-alike: human queue
+```
+
+**Owner operations** (ECDSA + ML-DSA-65): `cd pq && node cli.mjs keygen <file>` then
+`node owner-op.mjs ../deployments/44005.json <ecdsa-key.json> <mldsa-key.json> SET_POLICY 100000 500000 800000`.
+
+## Tests
+
+```bash
+cd contracts && forge test        # 45 tests, including 3 with the real ML-DSA-65 verifier and signer (vm.ffi)
+cd pq && npm test                 # signer
+cd x402 && npm test               # scheme: a UserOperation paying another address or amount, a foreign signature, altered terms
+cd sdk && ONLINE=1 npm test     # local userOpHash = EntryPoint.getUserOpHash on Aevum
+```
+
+Security invariants, each with at least one test: the session key can only call `payInvoice` and must name itself;
+a revoked, expired or suspended session cannot validate; an invoice is paid at most once; nothing above the caps
+leaves without a human; a `CLOSE_MATCH` cannot be approved with ECDSA alone; no function moves funds out except
+`payInvoice` (rules) and `WITHDRAW` (ML-DSA-65); an ML-DSA signature is bound to the nonce, the account, the chain and the operation.
+
+## Notes from building on Aevum
+
+- EVM is Shanghai: compile with `evm_version = "shanghai"`; OpenZeppelin parts that use `MCOPY` do not deploy.
+- `EXTCODEHASH` differs from `keccak256(code)`: never compare a code hash with a keccak constant.
+- QDay's bundler (rundler, safe mode) keeps a UserOperation in its mempool forever if `maxFeePerGas` does not cover
+  `baseFee + maxPriorityFeePerGas` (with priority ≥ `rundler_maxPriorityFeePerGas`); validation must not read `TIMESTAMP`
+  (session expiry is returned as `validUntil`).
+- `eth_getLogs` is capped at 1,000 blocks; `eth_estimateGas` takes no state override.
+- tUSD8 is a Circle FiatToken v2.2 (EIP-2612, EIP-3009 with ERC-1271 signatures).
+
+## Limitations
+
+- Testnet prototype, not audited. The ML-DSA verifier is experimental third-party code.
+- Name similarity (a `CLOSE_MATCH` on the supplier's name) is not checked on-chain; only addresses are.
+- The bench uses a synthetic trapped-invoice dataset; numbers are for these 160 invoices, at effort `low`.
+- The paymaster rate is fixed by its owner (no oracle on the testnet).
+
+## Third-party code
+
+| Code | License | Use |
+|---|---|---|
+| ZKNox ETHDILITHIUM (`mldsa65-calldata`, ccdc874) and its JS key expansion | MIT | ML-DSA-65 verifier and signer, with our Aevum patch |
+| erc-8004/erc-8004-contracts (b9e466c) | MIT | official IdentityRegistry and ReputationRegistry, unmodified |
+| eth-infinitism/account-abstraction v0.7.0, OpenZeppelin 5.0.2 / 5.4.0 | MIT / GPL-3.0 (AA) | ERC-4337 base contracts, utilities |
+| `@noble/post-quantum`, `ethers`, `@anthropic-ai/sdk`, `zod` | MIT / Apache-2.0 | signer, clients, agent |
+| Trapped-invoice dataset | ours | generated for this project and a sibling one |
+
+Everything else was written during the build window (16 Nov – 11 Dec 2026).

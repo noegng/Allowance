@@ -1,0 +1,9 @@
+node_modules
+**/node_modules
+**/.env
+contracts/out
+contracts/cache
+contracts/lib
+erc8004/lib
+erc8004/out
+.git
