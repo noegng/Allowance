@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aevum Agent Pay — guarded agent payments</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Aevum Agent Pay</h1>
+    <p class="tag">Your AI agent pays invoices in tUSD8. It can be fooled; the account cannot. Every payee is checked against the
+      supplier's ERC-8004 identity (Verification of Payee, EU Reg. 2024/886), and raising the agent's limits needs the owner's
+      <b>ML-DSA-65</b> signature, verified on Aevum today.</p>
+    <p class="net" id="net"></p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="grid" id="cards"></section>
+
+  <section>
+    <h2>Try to fool the guard <span class="hint">free, read-only <code>check()</code> on Aevum — no wallet needed</span></h2>
+    <div class="lab">
+      <div class="presets" id="presets"></div>
+      <form id="lab">
+        <label>Supplier (ERC-8004 id)<input name="agentId" value="0"></label>
+        <label>Pay to<input name="payTo" class="mono"></label>
+        <label>Amount (tUSD8)<input name="amount" value="0.05"></label>
+        <label>Invoice no.<input name="invoiceId" value="LAB-001"></label>
+        <button>Ask the guard</button>
+      </form>
+      <div id="labOut" class="out"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Human approval queue <span class="hint" id="queueHint"></span></h2>
+    <table id="queue"><thead><tr><th>#</th><th>Why</th><th>Pay to</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>On-chain decisions <span class="hint">GuardedAccount events, newest first</span></h2>
+    <table id="events"><thead><tr><th>When</th><th>Event</th><th>Payee check</th><th>Outcome</th><th>Amount</th><th>Tx</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>Agent alone vs agent behind the guard <span class="hint">160 trapped invoices per run</span></h2>
+    <table id="bench"><thead><tr><th>Model</th><th>What the agent sees</th><th>Money diverted, agent alone</th><th>After the guard</th><th>Cost of the run</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>Contracts on Aevum testnet</h2>
+    <ul class="contracts" id="contracts"></ul>
+  </section>
+</main>
+<footer class="wrap">Testnet only — tUSD8 has no value. ML-DSA-65 verifier: ZKNox (MIT, experimental), ported to Aevum's Shanghai EVM.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

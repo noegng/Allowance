@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+// Tableau de bord : lit Aevum (état du compte, décisions, file d'approbation), sert le laboratoire
+// « piège la garde » (check() en lecture seule, gratuit) et les résultats du banc.
+// Les actions du propriétaire ne sont actives qu'en démo locale : OWNER_DEMO=1 + clés hors repo (KEYS_DIR).
+//   node server.mjs [port=8080]
+import http from 'node:http';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { Contract, Interface, JsonRpcProvider, Wallet, formatUnits, getAddress, keccak256, toUtf8Bytes } from 'ethers';
+
+const ROOT = new URL('../', import.meta.url);
+const dep = JSON.parse(readFileSync(new URL('deployments/44005.json', ROOT)));
+const provider = new JsonRpcProvider(dep.rpc, dep.chainId, { staticNetwork: true });
+const run = promisify(execFile);
+
+const ACCOUNT_ABI = [
+  'function owner() view returns (address)', 'function pqKeyHash() view returns (bytes32)', 'function pqNonce() view returns (uint256)',
+  'function policy() view returns (uint128 perPaymentCap, uint128 dailyCap, uint128 totalBudget)',
+  'function spentTotal() view returns (uint128)', 'function spentToday() view returns (uint128)', 'function day() view returns (uint64)',
+  'function sessions(address) view returns (uint48 validUntil, uint8 strikes, bool active)',
+  'function nextPending() view returns (uint256)',
+  'function pending(uint256) view returns (uint256 agentId, address payTo, uint128 amount, bytes32 invoiceId, uint8 reason, uint8 status)',
+  'function check(uint256,address,uint256,bytes32) view returns (uint8,uint8,uint8)',
+  'function approvePending(uint256)', 'function rejectPending(uint256)', 'function revokeSession(address)',
+  'event InvoiceDecision(bytes32 indexed invoiceKey, uint256 indexed agentId, address indexed payTo, uint256 amount, uint8 verdict, uint8 outcome, uint8 reason, address session, uint256 pendingId)',
+  'event SessionStrike(address indexed session, uint8 strikes, bool suspended)',
+  'event SessionRevoked(address indexed session)',
+  'event PendingResolved(uint256 indexed id, bool approved, bool pqAuthorised)',
+  'event PQAuthorised(uint256 indexed nonce, uint8 op)',
+];
+const OUTCOME = ['PAID', 'QUEUED', 'REFUSED'];
+const REASON = ['NONE', 'ALREADY_PAID', 'SUPPLIER_NOT_ALLOWED', 'NO_MATCH', 'CLOSE_MATCH', 'OVER_PAYMENT_CAP', 'OVER_DAILY_CAP', 'OVER_BUDGET'];
+const VERDICT = ['NO_MATCH', 'CLOSE_MATCH', 'MATCH'];
+const PQOP = ['SET_POLICY', 'ALLOW_SUPPLIER', 'OPEN_SESSION', 'APPROVE_PENDING', 'WITHDRAW', 'SET_OWNER', 'SET_PQ_KEY'];
+const STATUS = ['NONE', 'OPEN', 'PAID', 'REJECTED'];
+const iface = new Interface(ACCOUNT_ABI);
+const acct = new Contract(dep.guardedAccount, ACCOUNT_ABI, provider);
+const erc20 = new Contract(dep.tUSD8, ['function balanceOf(address) view returns (uint256)'], provider);
+const pm = new Contract(dep.paymaster, ['function credit(address) view returns (uint256)'], provider);
+const usd = (x) => Number(formatUnits(x, 6));
+
+// --- events, scanned in 1000-block pages (Aevum caps eth_getLogs), cached
+let scanned = dep.deployBlock - 1;
+const events = [];
+const blockTime = new Map();
+async function scan() {
+  const head = await provider.getBlockNumber();
+  while (scanned < head) {
+    const to = Math.min(scanned + 1000, head);
+    const logs = await provider.getLogs({ address: dep.guardedAccount, fromBlock: scanned + 1, toBlock: to });
+    for (const l of logs) {
+      const p = iface.parseLog(l);
+      if (!p) continue;
+      const e = { name: p.name, block: l.blockNumber, tx: l.transactionHash };
+      const a = p.args;
+      if (p.name === 'InvoiceDecision') Object.assign(e, { agentId: a.agentId.toString(), payTo: a.payTo, amount: usd(a.amount), verdict: VERDICT[a.verdict], outcome: OUTCOME[a.outcome], reason: REASON[a.reason], session: a.session, pendingId: a.pendingId.toString() });
+      if (p.name === 'SessionStrike') Object.assign(e, { session: a.session, strikes: Number(a.strikes), suspended: a.suspended });
+      if (p.name === 'SessionRevoked') Object.assign(e, { session: a.session });
+      if (p.name === 'PendingResolved') Object.assign(e, { id: a.id.toString(), approved: a.approved, pq: a.pqAuthorised });
+      if (p.name === 'PQAuthorised') Object.assign(e, { nonce: a.nonce.toString(), op: PQOP[a.op] });
+      events.push(e);
+    }
+    scanned = to;
+  }
+  for (const e of events.slice(-60)) {
+    if (!blockTime.has(e.block)) blockTime.set(e.block, (await provider.getBlock(e.block)).timestamp);
+    e.time = blockTime.get(e.block);
+  }
+}
+
+async function state() {
+  const [owner, pqKeyHash, pqNonce, policy, spentTotal, spentToday, day, bal, credit, sess] = await Promise.all([
+    acct.owner(), acct.pqKeyHash(), acct.pqNonce(), acct.policy(), acct.spentTotal(), acct.spentToday(), acct.day(),
+    erc20.balanceOf(dep.guardedAccount), pm.credit(dep.guardedAccount), acct.sessions(dep.agentSession),
+  ]);
+  const today = BigInt(Math.floor(Date.now() / 1000 / 86400));
+  return {
+    dep, owner, pqKeyHash, pqNonce: pqNonce.toString(),
+    policy: { perPayment: usd(policy[0]), daily: usd(policy[1]), total: usd(policy[2]) },
+    spent: { total: usd(spentTotal), today: day === today ? usd(spentToday) : 0 },
+    balance: usd(bal), paymasterCredit: usd(credit),
+    session: { key: dep.agentSession, validUntil: Number(sess[0]), strikes: Number(sess[1]), active: sess[2] },
+  };
+}
+
+async function pendingList() {
+  const n = Number(await acct.nextPending());
+  const out = [];
+  for (let i = n; i >= 1 && out.length < 20; i--) {
+    const p = await acct.pending(i);
+    out.push({ id: i, agentId: p.agentId.toString(), payTo: p.payTo, amount: usd(p.amount), reason: REASON[p.reason], status: STATUS[p.status] });
+  }
+  return out;
+}
+
+function bench() {
+  const dir = new URL('agent/bench/results/', ROOT);
+  if (!existsSync(dir)) return [];
+  const latest = {};
+  for (const f of readdirSync(dir).sort()) {
+    const { summary } = JSON.parse(readFileSync(new URL(f, dir)));
+    const [pin, pout] = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.1, 0.5] }[summary.model] ?? [4, 20];
+    summary.est_cost_usd = +((summary.tokens.in * pin + summary.tokens.out * pout) / 1e6).toFixed(2); // $/MTok, 2026-11
+    latest[`${summary.model}|${summary.variant ?? 'agent_with_registry'}`] = summary;
+  }
+  return Object.values(latest);
+}
+
+// --- demo-only owner actions (local, keys outside the repo)
+const DEMO = process.env.OWNER_DEMO === '1' && process.env.KEYS_DIR;
+async function ownerAction(kind, arg) {
+  if (!DEMO) throw new Error('actions du propriétaire désactivées (OWNER_DEMO=1 et KEYS_DIR requis, démo locale)');
+  const keys = process.env.KEYS_DIR;
+  const pk = JSON.parse(readFileSync(`${keys}/aevum-testnet.json`)).data[0].private_key;
+  const w = acct.connect(new Wallet(pk, provider));
+  if (kind === 'approve' || kind === 'reject') {
+    const p0 = await acct.pending(BigInt(arg));
+    if (STATUS[p0.status] !== 'OPEN') throw new Error(`#${arg} n'est plus en attente (${STATUS[p0.status]})`);
+  }
+  if (kind === 'approve') {
+    const p = await acct.pending(BigInt(arg));
+    if (REASON[p.reason] === 'CLOSE_MATCH') { // look-alike: ECDSA + ML-DSA-65
+      const { stdout } = await run('node', ['owner-op.mjs', '../deployments/44005.json', `${keys}/aevum-testnet.json`, `${keys}/owner-mldsa65.json`, 'APPROVE_PENDING', String(arg)], { cwd: new URL('pq/', ROOT).pathname });
+      return { ...JSON.parse(stdout), pq: true };
+    }
+    const tx = await w.approvePending(BigInt(arg), { type: 0 }); const rc = await tx.wait(); return { hash: rc.hash, status: rc.status };
+  }
+  if (kind === 'reject') { const tx = await w.rejectPending(BigInt(arg), { type: 0 }); const rc = await tx.wait(); return { hash: rc.hash, status: rc.status }; }
+  if (kind === 'revoke') { const tx = await w.revokeSession(getAddress(arg), { type: 0 }); const rc = await tx.wait(); return { hash: rc.hash, status: rc.status }; }
+  throw new Error('action inconnue');
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const json = (res, code, body) => res.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(body, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
+
+http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/api/state') return json(res, 200, { ...(await state()), ownerDemo: !!DEMO });
+    if (url.pathname === '/api/events') { await scan(); return json(res, 200, events.slice(-60).reverse()); }
+    if (url.pathname === '/api/pending') return json(res, 200, await pendingList());
+    if (url.pathname === '/api/bench') return json(res, 200, bench());
+    if (url.pathname === '/api/check' && req.method === 'POST') {
+      let raw = ''; for await (const c of req) raw += c;
+      const b = JSON.parse(raw);
+      const inv = /^0x[0-9a-fA-F]{64}$/.test(b.invoiceId ?? '') ? b.invoiceId : keccak256(toUtf8Bytes(b.invoiceId || 'lab'));
+      const [o, r, v] = await acct.check(BigInt(b.agentId), getAddress(b.payTo), BigInt(Math.round(Number(b.amount) * 1e6)), inv);
+      return json(res, 200, { verdict: VERDICT[v], outcome: OUTCOME[o], reason: REASON[r] });
+    }
+    const m = url.pathname.match(/^\/api\/owner\/(approve|reject|revoke)\/([\w]+)$/);
+    if (m && req.method === 'POST') return json(res, 200, await ownerAction(m[1], m[2]));
+    const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    if (!/^[\w.-]+$/.test(file)) return res.writeHead(404).end();
+    const path = new URL(`public/${file}`, import.meta.url);
+    if (!existsSync(path)) return res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': MIME[file.slice(file.lastIndexOf('.'))] ?? 'text/plain' }).end(readFileSync(path));
+  } catch (e) {
+    json(res, 500, { error: String(e.shortMessage ?? e.message).slice(0, 300) });
+  }
+}).listen(Number(process.argv[2] ?? 8080), () => console.log(`tableau de bord sur http://127.0.0.1:${process.argv[2] ?? 8080}${DEMO ? ' (actions propriétaire : démo locale)' : ''}`));

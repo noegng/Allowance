@@ -1,0 +1,8 @@
+{
+  "name": "@aevum-agent-pay/web",
+  "private": true,
+  "type": "module",
+  "description": "Dashboard: account state, on-chain decisions, human approval queue, 'try to fool the guard' lab, bench results",
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": { "ethers": "^6.16.0" }
+}
