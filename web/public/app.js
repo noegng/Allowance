@@ -80,12 +80,12 @@ async function sortOne(inv, caption) {
   el.style.transform = at(el, beltStart(), .7);
   $('#caption').innerHTML = caption || '';
   document.querySelector('.belt').classList.add('run');
-  await moveTo(el, center($('#check')), 900); if (my !== run) return false;
-  $('#lamp').className = 'lamp scan'; await sleep(900); if (my !== run) return false;
+  await moveTo(el, center($('#check')), T(900)); if (my !== run) return false;
+  $('#lamp').className = 'lamp scan'; await sleep(T(900)); if (my !== run) return false;
   el.querySelector('.stamp').classList.add('go'); $('#lamp').className = 'lamp ' + m.cls;
-  await sleep(700); if (my !== run) return false;
+  await sleep(T(700)); if (my !== run) return false;
   const ch = document.querySelector(`#chutes path[data-k="${m.cls}"]`); ch?.classList.add('on');
-  await moveTo(el, center($(trayOf[m.cls])), 700, .4); ch?.classList.remove('on'); if (my !== run) return false;
+  await moveTo(el, center($(trayOf[m.cls])), T(700), .4); ch?.classList.remove('on'); if (my !== run) return false;
   el.remove(); addToPile(m.cls); document.querySelector('.belt').classList.remove('run');
   return true;
 }
@@ -97,29 +97,35 @@ const EX = () => ({
   stranger: { amount: S.policy.perPayment / 2, payTo: STRANGER, outcome: 'REFUSED', reason: 'NO_MATCH' },
   crazy: { amount: S.policy.perPayment * 5, payTo: S.dep.supplier, outcome: 'REFUSED', reason: 'OVER_PAYMENT_CAP' },
 });
-let liveOn = false;
+let liveOn = false, pending = 0, main = null;
+const T = (ms) => (pending > 1 ? ms * .35 : ms);           // catch up quickly when the reader scrolls fast
 const SCENES = {
   async arrive() {
-    clearSorter(); const { el } = paper(EX().real); el.style.transform = at(el, beltStart(), .7);
-    if (!RM) el.animate([{ opacity: 0, transform: el.style.transform + ' translateY(-30px)' }, { opacity: 1, transform: el.style.transform }], { duration: 500, easing: 'ease-out' });
+    const { el } = paper(EX().real); main = el; el.style.transform = at(el, beltStart(), .7);
+    if (!RM) el.animate([{ opacity: 0, transform: el.style.transform + ' translateY(-30px)' }, { opacity: 1, transform: el.style.transform }], { duration: T(500), easing: 'ease-out' });
     $('#caption').innerHTML = `<b>An invoice for ${money(EX().real.amount)}</b>, payable to ${esc(short(S.dep.supplier))}.`;
+    await sleep(T(500));
   },
   async check() {
-    clearSorter(); const my = run, { el } = paper(EX().real); el.style.transform = at(el, beltStart(), .7);
     document.querySelector('.belt').classList.add('run');
-    await moveTo(el, center($('#check')), 900); if (my !== run) return;
+    await moveTo(main, center($('#check')), T(900));
     $('#lamp').className = 'lamp scan'; $('#caption').innerHTML = '<b>Allowance checks the payee and the amount.</b> The agent has no other way to pay.';
+    await sleep(T(900));
   },
-  async ok() { clearSorter(); const m = meaning('PAID', 'NONE', S.dep.supplier, EX().real.amount); await sortOne(EX().real, `<b>${m.head}</b> ${m.why}`); },
-  async hold() { clearSorter(); addToPile('ok'); const m = meaning('QUEUED', 'CLOSE_MATCH', lookAlike(), EX().look.amount); await sortOne(EX().look, `<b>${m.head}</b> ${m.why}`); },
+  async ok() {
+    const m = meaning('PAID', 'NONE', S.dep.supplier, EX().real.amount);
+    main.querySelector('.stamp').classList.add('go'); $('#lamp').className = 'lamp ok'; $('#caption').innerHTML = `<b>${m.head}</b> ${m.why}`;
+    await sleep(T(800));
+    const ch = document.querySelector('#chutes path[data-k="ok"]'); ch?.classList.add('on');
+    await moveTo(main, center($('#trayOk')), T(700), .4); ch?.classList.remove('on');
+    main.remove(); main = null; addToPile('ok'); document.querySelector('.belt').classList.remove('run');
+  },
+  async hold() { const m = meaning('QUEUED', 'CLOSE_MATCH', lookAlike(), EX().look.amount); await sortOne(EX().look, `<b>${m.head}</b> ${m.why}`); },
   async bad() {
-    clearSorter(); addToPile('ok'); addToPile('hold');
-    const m = meaning('REFUSED', 'NO_MATCH', STRANGER, EX().stranger.amount);
-    if (!(await sortOne(EX().stranger, `<b>${m.head}</b> ${m.why}`))) return;
-    const c = meaning('REFUSED', 'OVER_PAYMENT_CAP', S.dep.supplier, EX().crazy.amount);
-    await sortOne(EX().crazy, `<b>${c.head}</b> ${c.why}`);
+    const m = meaning('REFUSED', 'NO_MATCH', STRANGER, EX().stranger.amount); await sortOne(EX().stranger, `<b>${m.head}</b> ${m.why}`);
+    const c = meaning('REFUSED', 'OVER_PAYMENT_CAP', S.dep.supplier, EX().crazy.amount); await sortOne(EX().crazy, `<b>${c.head}</b> ${c.why}`);
   },
-  async live() { clearSorter(); liveLoop(run); },
+  async live() { liveLoop(run); },
 };
 let liveQ = [];
 async function liveLoop(my) {
@@ -146,18 +152,19 @@ function fillStory() {
     return `<a class="blk" href="${ex('tx/' + e.tx)}" target="_blank" rel="noopener"><span class="n">block ${e.block}</span><span>${esc(m.head)}</span><span class="res ${m.cls}">${m.stamp}</span></a>`; }).join('');
 }
 function wireStory() {
-  const steps = [...document.querySelectorAll('.step')];
-  let current = null;
-  const go = (step) => {
-    if (step === current) return; current = step;
-    steps.forEach((s) => s.classList.toggle('on', s === step));
-    SCENES[step.dataset.step]?.();
+  const steps = [...document.querySelectorAll('.step')], order = steps.map((s) => s.dataset.step);
+  let reached = -1, chain = Promise.resolve();
+  const light = (step) => steps.forEach((s) => s.classList.toggle('on', s === step));
+  // the story only moves forward: each scene plays once, in order, and the machine keeps what it did
+  const reach = (idx) => {
+    for (let k = reached + 1; k <= idx; k++) { pending++; const name = order[k]; chain = chain.then(() => SCENES[name]()).catch(() => {}).then(() => { pending--; }); }
+    reached = Math.max(reached, idx);
   };
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) go(e.target); }), { rootMargin: '-45% 0px -45% 0px' });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { light(e.target); reach(steps.indexOf(e.target)); } }), { rootMargin: '-45% 0px -45% 0px' });
   steps.forEach((s) => io.observe(s));
-  addEventListener('scroll', () => { if ($('#story').getBoundingClientRect().top > innerHeight * .45 && current !== steps[0]) go(steps[0]); }, { passive: true });
+  addEventListener('scroll', () => { if ($('#story').getBoundingClientRect().top > innerHeight * .45) light(steps[0]); }, { passive: true });
   $('#story').classList.add('ready'); fillStory(); drawChutes(); new ResizeObserver(() => drawChutes()).observe($('#sorter'));
-  SCENES.arrive(); steps[0].classList.add('on'); current = steps[0];
+  clearSorter(); light(steps[0]); reach(0);
 }
 
 // ------------------------------------------------------------------ try to fool it
