@@ -6,6 +6,8 @@ Every payee is checked on-chain against the supplier's ERC-8004 identity, with t
 *Verification of Payee* rule (`MATCH` / `CLOSE_MATCH` / `NO_MATCH`). And raising the agent's limits needs the
 owner's **ML-DSA-65** signature, verified on Aevum today, without waiting for QDay's precompile.
 
+**Live dashboard (read-only):** https://allowance.46-62-214-3.sslip.io/ · try to fool the guard yourself, no wallet needed.
+
 Built for the **Aevum Builder Challenge #1** (QDay × DoraHacks) on the QDay Aevum testnet (chain 44005).
 Tracks: Native AI Assistants, Invoice Payments, Confirmation of Payee, Decentralized Payments.
 Testnet only: tUSD8 has no value.
