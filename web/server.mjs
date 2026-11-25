@@ -154,7 +154,7 @@ http.createServer(async (req, res) => {
     if (!/^[\w.-]+$/.test(file)) return res.writeHead(404).end();
     const path = new URL(`public/${file}`, import.meta.url);
     if (!existsSync(path)) return res.writeHead(404).end();
-    res.writeHead(200, { 'content-type': MIME[file.slice(file.lastIndexOf('.'))] ?? 'text/plain' }).end(readFileSync(path));
+    res.writeHead(200, { 'content-type': MIME[file.slice(file.lastIndexOf('.'))] ?? 'text/plain', 'cache-control': 'no-cache' }).end(readFileSync(path));
   } catch (e) {
     json(res, 500, { error: String(e.shortMessage ?? e.message).slice(0, 300) });
   }

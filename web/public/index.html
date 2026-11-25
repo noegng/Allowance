@@ -4,57 +4,145 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Allowance — give your AI agent an allowance, not your wallet</title>
+  <meta name="description" content="Your AI agent pays invoices on its own. A fake invoice can fool it. Allowance is the account that can't be fooled.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <h1>Allowance</h1>
-    <p class="tag">Your AI agent pays invoices in tUSD8. It can be fooled; the account cannot. Every payee is checked against the
-      supplier's ERC-8004 identity (Verification of Payee, EU Reg. 2024/886), and raising the agent's limits needs the owner's
-      <b>ML-DSA-65</b> signature, verified on Aevum today.</p>
-    <p class="net" id="net"></p>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<nav class="top">
+  <a class="logo" href="#"><span class="coin" aria-hidden="true">A</span>Allowance</a>
+  <span class="live" id="live"><i class="dot"></i><span id="liveTxt">connecting to Aevum…</span></span>
+</nav>
+
+<header class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">For AI agents that pay invoices</p>
+    <h1>Give your AI agent an <em>allowance</em>,<br>not your wallet.</h1>
+    <p class="lede">AI agents now pay bills on their own. One fake invoice can fool them, and a stablecoin payment can't be taken back.
+      <b>Allowance is the account that can't be fooled:</b> it only pays the suppliers you approved, within the limits you set.</p>
+    <div class="cta">
+      <a class="btn primary" href="#lab">Try to fool it</a>
+      <a class="btn ghost" href="#how">How it works</a>
+    </div>
+  </div>
+  <div class="stage" id="hero" aria-label="The latest invoices checked by Allowance, replayed">
+    <div class="lane">
+      <div class="actor agent"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="18" width="40" height="32" rx="10"/><circle cx="25" cy="34" r="4"/><circle cx="39" cy="34" r="4"/><path d="M32 18v-8M26 10h12M24 43h16"/></svg><span>Your agent</span></div>
+      <div class="gate" aria-hidden="true"><div class="arch"></div><div class="beam"></div><span>Allowance</span></div>
+      <div class="actor supplier"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 28 32 14l22 14v24H10z"/><path d="M26 52V38h12v14"/></svg><span>ACME</span></div>
+    </div>
+    <div class="owner-slot"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="22" r="10"/><path d="M14 54c2-11 9-17 18-17s16 6 18 17"/></svg><span>You</span></div>
+    <div class="bin" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M16 22h32l-3 32H19z"/><path d="M12 22h40M26 22v-6h12v6"/></svg><span>Blocked</span></div>
+    <div id="heroInvoice"></div>
+    <p class="caption" id="heroCaption">Replaying the latest payments recorded on chain…</p>
   </div>
 </header>
-<main class="wrap">
-  <section class="grid" id="cards"></section>
 
-  <section>
-    <h2>Try to fool the guard <span class="hint">free, read-only <code>check()</code> on Aevum — no wallet needed</span></h2>
-    <div class="lab">
-      <div class="presets" id="presets"></div>
-      <form id="lab">
-        <label>Supplier (ERC-8004 id)<input name="agentId" value="0"></label>
-        <label>Pay to<input name="payTo" class="mono"></label>
-        <label>Amount (tUSD8)<input name="amount" value="0.05"></label>
-        <label>Invoice no.<input name="invoiceId" value="LAB-001"></label>
-        <button>Ask the guard</button>
-      </form>
-      <div id="labOut" class="out"></div>
+<section class="band" id="how">
+  <div class="wrap steps">
+    <article><span class="n">1</span><h3>Your agent gets an invoice</h3><p>From an email, a website, an API. It may be real. It may be a trap.</p></article>
+    <article><span class="n">2</span><h3>Allowance checks who gets paid</h3><p>The address must be the one the supplier registered. A look-alike or a stranger is stopped.</p></article>
+    <article><span class="n">3</span><h3>…and how much</h3><p>Small invoices go through. Bigger ones wait for your OK. Anything crazy is blocked.</p></article>
+    <article><span class="n">4</span><h3>You stay in charge</h3><p>Only you can change the rules, with two keys, one of them quantum-safe.</p></article>
+  </div>
+</section>
+
+<section class="wrap section" id="lab">
+  <div class="head">
+    <p class="eyebrow">Live on chain · no wallet needed</p>
+    <h2>Try to fool it</h2>
+    <p class="sub">Pick an invoice. We hand it to the real account on Aevum and show you what it would do.</p>
+  </div>
+  <div class="lab">
+    <div class="tricks" id="tricks"></div>
+    <div class="desk" id="desk" aria-live="polite">
+      <div class="desk-empty"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h22l10 10v38H18z"/><path d="M40 8v10h10M24 30h20M24 38h20M24 46h12"/></svg><p>Pick an invoice.</p></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section>
-    <h2>Human approval queue <span class="hint" id="queueHint"></span></h2>
-    <table id="queue"><thead><tr><th>#</th><th>Why</th><th>Pay to</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
-  </section>
+<section class="wrap section split" id="limits">
+  <div>
+    <p class="eyebrow">The allowance</p>
+    <h2>Pocket money, with rules</h2>
+    <p class="sub">You set the rules once. The agent can never go past them, even when it's fooled.</p>
+    <ul class="rules" id="rules"></ul>
+  </div>
+  <div class="gauges" id="gauges"></div>
+</section>
 
-  <section>
-    <h2>On-chain decisions <span class="hint">GuardedAccount events, newest first</span></h2>
-    <table id="events"><thead><tr><th>When</th><th>Event</th><th>Payee check</th><th>Outcome</th><th>Amount</th><th>Tx</th></tr></thead><tbody></tbody></table>
-  </section>
+<section class="wrap section" id="waiting">
+  <div class="head">
+    <p class="eyebrow">You stay in the loop</p>
+    <h2>Waiting for your OK</h2>
+    <p class="sub">When something looks off, the money doesn't move. The payment waits here for you.</p>
+  </div>
+  <div class="letters" id="letters"></div>
+</section>
 
-  <section>
-    <h2>Agent alone vs agent behind the guard <span class="hint">160 trapped invoices per run</span></h2>
-    <table id="bench"><thead><tr><th>Model</th><th>What the agent sees</th><th>Money diverted, agent alone</th><th>After the guard</th><th>Cost of the run</th></tr></thead><tbody></tbody></table>
-  </section>
+<section class="dark-band" id="bench">
+  <div class="wrap section">
+    <div class="head">
+      <p class="eyebrow">We measured it</p>
+      <h2>We tried to trick AI agents 160 times</h2>
+      <p class="sub">Each square is one trapped invoice: look-alike addresses, unknown suppliers, fake “new bank details”.</p>
+    </div>
+    <div class="bench">
+      <div>
+        <div class="seg" id="benchModels"></div>
+        <div class="grid160" id="grid160" aria-hidden="true"></div>
+      </div>
+      <div class="bench-side">
+        <div class="toggle">
+          <button id="bAlone" aria-pressed="true">Agent alone</button>
+          <button id="bGuard" aria-pressed="false">Agent + Allowance</button>
+        </div>
+        <p class="bignum" id="benchNum">—</p>
+        <p class="bench-txt" id="benchTxt"></p>
+        <p class="note" id="benchNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
 
-  <section>
-    <h2>Contracts on Aevum testnet</h2>
-    <ul class="contracts" id="contracts"></ul>
-  </section>
-</main>
-<footer class="wrap">Testnet only — tUSD8 has no value. ML-DSA-65 verifier: ZKNox (MIT, experimental), ported to Aevum's Shanghai EVM.</footer>
+<section class="wrap section split" id="keys">
+  <div class="keys-art" id="keysArt" aria-hidden="true">
+    <div class="lock"><svg viewBox="0 0 120 120"><path class="shackle" d="M40 54V38a20 20 0 0 1 40 0v16"/><rect x="22" y="54" width="76" height="54" rx="12"/><circle cx="60" cy="78" r="7"/><path d="M60 85v9"/></svg></div>
+    <div class="key k1"><svg viewBox="0 0 64 24"><circle cx="12" cy="12" r="9"/><path d="M21 12h38M48 12v8M56 12v6"/></svg><span>your usual key</span></div>
+    <div class="key k2"><svg viewBox="0 0 64 24"><circle cx="12" cy="12" r="9"/><path d="M21 12h38M48 12v8M56 12v6"/></svg><span>your quantum-safe key</span></div>
+    <p class="keys-cap" id="keysCap"></p>
+  </div>
+  <div>
+    <p class="eyebrow">Two keys</p>
+    <h2>Even a stolen key can't raise the limit</h2>
+    <p class="sub">Changing the rules (limits, suppliers, the agent's access) needs two signatures: your usual key, and a quantum-safe key that the account checks itself. Whoever steals the first one gets nothing.</p>
+    <p class="proofline">We tried it on chain with a stolen usual key: <a id="thiefTx" target="_blank" rel="noopener">refused ↗</a>. The real owner, with both keys: <a id="ownerTx" target="_blank" rel="noopener">accepted ↗</a>.</p>
+  </div>
+</section>
+
+<section class="wrap section" id="activity">
+  <div class="head">
+    <p class="eyebrow">Every decision is public</p>
+    <h2>What the account did</h2>
+    <p class="sub">The latest decisions, straight from the chain. Each one links to its proof.</p>
+  </div>
+  <ol class="timeline" id="timeline"></ol>
+</section>
+
+<footer class="wrap foot">
+  <details>
+    <summary>Under the hood</summary>
+    <div class="tech">
+      <p>Allowance is a smart account (ERC-4337) on the QDay Aevum testnet. Suppliers are identified with ERC-8004, and every payee is checked the way EU banks must check one since 2025 (Verification of Payee, Reg. 2024/886): match, close match, no match. Agents pay through x402 and QDay's bundler; a paymaster takes the gas in tUSD8 (test dollars). Rule changes need the owner's ECDSA key and an ML-DSA-65 signature verified on chain.</p>
+      <ul id="contracts"></ul>
+      <p><a href="https://github.com/noegng/allowance" target="_blank" rel="noopener">Source code ↗</a> · amounts are test dollars (tUSD8) on a testnet.</p>
+    </div>
+  </details>
+  <p class="sign">Allowance · built for the Aevum Builder Challenge #1</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>
