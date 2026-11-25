@@ -1,0 +1,8 @@
+{
+  "name": "@aevum-agent-pay/agent",
+  "private": true,
+  "type": "module",
+  "description": "Invoice-paying agent (Claude API) behind the GuardedAccount, plus the trapped-invoice bench",
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "dependencies": { "@anthropic-ai/sdk": "latest", "zod": "^3.25.0", "ethers": "^6.16.0" }
+}
