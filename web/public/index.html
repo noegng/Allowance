@@ -21,7 +21,7 @@
 
 <section class="band intro" id="top"><div class="hero">
   <div class="hero-copy">
-    <p class="eyebrow"><i></i>A smart account for AI agents<span class="lv-b">, live on the Aevum testnet</span></p>
+    <p class="eyebrow"><i></i><span>A smart account for AI agents<span class="lv-b">, live on the Aevum testnet</span></span></p>
     <h1 class="split">Give your AI agent an allowance, not your wallet.</h1>
     <p class="lede">AI agents now pay invoices on their own, and one fake invoice can fool them. Allowance is the account they pay from: it only pays suppliers you approved, within limits you set, and asks you about anything that looks wrong.</p>
     <div class="cta"><a class="btn pri" href="#story">Follow one invoice <span aria-hidden="true">↓</span></a><a class="btn" href="#lab">Try to fool it</a></div>
@@ -35,9 +35,18 @@
       <div class="card-bot"><div><small>Holder</small><b>Your AI agent</b></div><div><small>Per invoice</small><b class="capv">$0.10</b></div><div><small>Pays</small><b>ACME only</b></div></div>
       <i class="sheen"></i>
     </div></div>
-    <div class="frag f-ok" style="--depth:34;--dl:.9s"><div class="frag-in"><i class="fi ok"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i><div><b>Paid <span class="halfv">$0.05</span></b><span>ACME Hosting, registered supplier</span></div></div></div>
-    <div class="frag f-hold" style="--depth:52;--dl:1.5s"><div class="frag-in"><i class="fi hold"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></i><div><b>Held for you</b><span>Looks like ACME's address. Isn't.</span></div></div></div>
-    <div class="frag f-bad" style="--depth:22;--dl:2.1s"><div class="frag-in"><i class="fi bad"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></i><div><b>Blocked</b><span>“New bank details” from a stranger</span></div></div></div>
+    <div class="frag f-ok" style="--depth:34;--dl:.9s;--rot:-5deg"><div class="slipH">
+      <div class="sh-top"><span>INVOICE 2291</span><span>09:41</span></div><b class="sh-from">ACME Hosting</b>
+      <div class="sh-amt halfv">$0.05</div><code>to 0x3aee…2458</code><em>the address ACME registered</em>
+      <span class="hstamp ok">Paid</span></div></div>
+    <div class="frag f-hold" style="--depth:52;--dl:1.5s;--rot:4deg"><div class="slipH">
+      <div class="sh-top"><span>INVOICE 2297</span><span>09:47</span></div><b class="sh-from">ACME Hosting</b>
+      <div class="sh-amt halfv">$0.05</div><code>to 0x3aee<u>b949</u>…2458</code><em>only looks like ACME's</em>
+      <span class="hstamp hold">Waiting</span></div></div>
+    <div class="frag f-bad" style="--depth:22;--dl:2.1s;--rot:-2deg"><div class="slipH">
+      <div class="sh-top"><span>URGENT</span><span>09:58</span></div><b class="sh-from">“New bank details”</b>
+      <div class="sh-amt halfv">$0.05</div><code>to 0x9fB8…384D</code><em>nobody registered it</em>
+      <span class="hstamp bad">Blocked</span></div></div>
   </div>
 </div><i class="pulse p1"></i><i class="pulse p2"></i><i class="pulse p3"></i></section>
 
