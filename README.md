@@ -1,6 +1,7 @@
-# Aevum Agent Pay
+# Allowance
 
-**Your AI agent pays invoices in stablecoin. It can be fooled; the account cannot.**
+**Give your AI agent an allowance, not your wallet.**
+Your agent pays invoices in stablecoin. It can be fooled; the account cannot.
 Every payee is checked on-chain against the supplier's ERC-8004 identity, with the three answers of the EU
 *Verification of Payee* rule (`MATCH` / `CLOSE_MATCH` / `NO_MATCH`). And raising the agent's limits needs the
 owner's **ML-DSA-65** signature, verified on Aevum today, without waiting for QDay's precompile.
@@ -130,7 +131,7 @@ Details: [`agent/bench/RESULTS.md`](agent/bench/RESULTS.md), per invoice in `age
 **Dashboard** (account state, live decisions, human queue, and *Try to fool the guard*: a free read-only `check()` on Aevum):
 
 ```bash
-docker build -t aevum-agent-pay . && docker run --rm -p 8080:8080 -p 4020:4020 -p 4021:4021 aevum-agent-pay
+docker build -t allowance . && docker run --rm -p 8080:8080 -p 4020:4020 -p 4021:4021 allowance
 # or without Docker:
 cd web && npm install && node server.mjs        # http://127.0.0.1:8080
 ```

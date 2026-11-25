@@ -3,7 +3,7 @@
 Projet pour l'**Aevum Builder Challenge #1** (QDay, sur DoraHacks).
 Date limite de soumission : **11 décembre 2026, 08:00 UTC**.
 
-> Nom de travail : `aevum-agent-pay`. À renommer quand le projet aura un vrai nom.
+> Nom du projet : **Allowance** (choisi le 25/11/2026). Le dossier local s'appelle encore `aevum-agent-pay`.
 
 ## Le problème
 

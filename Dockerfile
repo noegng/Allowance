@@ -1,5 +1,5 @@
 # Read-only demo stack on Aevum testnet: dashboard + x402 facilitator + x402 supplier server.
-#   docker build -t aevum-agent-pay . && docker run --rm -p 8080:8080 -p 4020:4020 -p 4021:4021 aevum-agent-pay
+#   docker build -t allowance . && docker run --rm -p 8080:8080 -p 4020:4020 -p 4021:4021 allowance
 # The agent (Claude API key, session key) runs on your machine: see README, "Run the agent".
 FROM node:22-alpine
 WORKDIR /app
