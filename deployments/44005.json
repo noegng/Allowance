@@ -1,0 +1,19 @@
+{
+  "chainId": 44005,
+  "rpc": "https://rpc-test.qday.info",
+  "explorer": "https://explorer-test.qday.info",
+  "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+  "bundler": "https://bundler.qday.info",
+  "tUSD8": "0x456569838f1d43009A91ebA4263147Afd7233483",
+  "identityRegistry": "0x629F4A3ff2B1AF2329c2ac4fC5C7E26593189410",
+  "reputationRegistry": "0x1998b2235dD304fcA48B6Dac8e99595cbd088447",
+  "f1600Helper": "0xf86C984B8A84aa839e79CE824cdBe0Efeb5BF04c",
+  "mldsa65Verifier": "0xf4392Bb1c1D22421BfDA47E4063069263f3f65f6",
+  "payeeDirectory": "0x2ca2d23e1204eeaB9751d81E96E7C339Bf9e7669",
+  "paymaster": "0x8a33919ec8020134D82b32a48EDE321D58982180",
+  "guardedAccount": "0x290e4f3C3460A0af0B490327A9BAB9a400C06159",
+  "owner": "0xCcAB0f039e658e1cB78c0Ed982460622E55a1E70",
+  "ownerPqKeyHash": "0xf3133db8c4c2c502b92ec718a003c3dd40e8122c3304e75af01080eb071cf980",
+  "agentSession": "0xF31F027A31fB87Db6CAfB6a78c1dC1700E4C84dc",
+  "supplier": "0x3aee8F875524127b5bC7A55BeD3E3097786e2458"
+}
