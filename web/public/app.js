@@ -226,7 +226,12 @@ function renderLab() {
     '<span class="th bill"><i style="width:100%" class="x"></i><b></b></span>',
   ];
   $('#tricks').innerHTML = list.map((k, i) => `<button class="trick rv-item" data-i="${i}" aria-pressed="false" style="transition-delay:${i * 70}ms"><span class="thumb" aria-hidden="true">${thumbs[i]}</span><b>${esc(k.t)}</b><span class="d">${esc(k.d)}</span><span class="pay">${money(k.amount)} · ${esc(short(k.payTo))}</span></button>`).join('');
-  $('#tricks').onclick = (e) => { const b = e.target.closest('.trick'); if (b) runTrick(list[b.dataset.i], b); };
+  $('#tricks').onclick = (e) => {
+    const b = e.target.closest('.trick'); if (!b) return;
+    runTrick(list[b.dataset.i], b);
+    const r = $('#desk').getBoundingClientRect();   // on a phone the answer is below the list: show it
+    if (r.top > innerHeight - 160 || r.bottom < 60) $('#desk').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+  };
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); setTimeout(() => { if (!document.querySelector('.trick[aria-pressed="true"]')) runTrick(list[1], document.querySelector('.trick[data-i="1"]')); }, 600); } }, { threshold: .5 }).observe($('#desk'));
 }
 
@@ -285,7 +290,7 @@ function paintBench(progress) {
   if (!B || !B.alone.length) return;
   const d = B.alone[bModel], order = spots(d.n, d.fooled, 7 + bModel), g = $('#grid160');
   if (g.children.length !== d.n) g.innerHTML = Array.from({ length: d.n }, (_, i) => `<i style="--d:${((i % 16) + Math.floor(i / 16)) * 26}ms"></i>`).join('');
-  const guard = bManual !== null ? bManual : progress > .62;
+  const guard = bManual !== null ? bManual : progress > .75;
   const shown = bManual !== null ? d.fooled : Math.round(d.fooled * Math.min(1, progress / .5));
   const lit = new Set(order.slice(0, shown));
   [...g.children].forEach((c, i) => { c.className = lit.has(i) ? (guard ? 'saved' : 'bad') : ''; });
@@ -305,7 +310,8 @@ function paintBench(progress) {
 }
 function benchProgress() {
   if (innerWidth <= 1000) { const g = $('#grid160').getBoundingClientRect(); return Math.max(0, Math.min(1, (innerHeight * .9 - g.top) / (innerHeight * .7))); }
-  const r = $('#bench').getBoundingClientRect(); return Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - innerHeight)));
+  // counted while the section comes into view, so landing on #bench (nav link) shows the agent's full count, never 0
+  const r = $('#bench').getBoundingClientRect(); return Math.max(0, Math.min(1, (innerHeight - r.top) / Math.max(1, r.height)));
 }
 function wireBench() {
   $('#benchModels').onclick = (e) => { const b = e.target.closest('button'); if (b) { bModel = +b.dataset.i; paintBench(benchProgress()); } };
@@ -317,10 +323,10 @@ function wireBench() {
 
 // ------------------------------------------------------------------ two keys
 const STOLEN_TX = '0xbb7cc742d747e7c516e92c14367057618227fe9fbddcfc12fe5e84a986dfae0b';
-const OWNER_TX = '0x2f1c331360281bce1f24232aec1acb062a6a29a793d0121050b14e68ee6fe134';
+const OWNER_TX = '0x2518c843883e3e8adfca473ddb9df1d6ba2351109f5fb177975362a731663b13';   // SET_POLICY, ECDSA + ML-DSA-65
 function wireKeys() {
   $('#thiefTx').href = ex('tx/' + STOLEN_TX);
-  const pq = EV.find((e) => e.name === 'PQAuthorised'); $('#ownerTx').href = ex('tx/' + (pq ? pq.tx : OWNER_TX));
+  const pq = EV.find((e) => e.name === 'PQAuthorised' && e.op === 'SET_POLICY'); $('#ownerTx').href = ex('tx/' + (pq ? pq.tx : OWNER_TX));
   const art = $('#keysArt'), k1 = art.querySelector('.k1'), k2 = art.querySelector('.k2'), cap = $('#keysCap'), lock = art.querySelector('.lock');
   const toLock = (k, dx) => { const a = k.getBoundingClientRect(), b = lock.getBoundingClientRect(); return `translate(${b.left + b.width / 2 - (a.left + a.width / 2) + dx}px, ${b.bottom - (a.top + a.height / 2) + 34}px)`; };
   let running = false;
@@ -344,10 +350,12 @@ function wireKeys() {
 // ------------------------------------------------------------------ statement
 const OPS = { SET_POLICY: 'The owner changed the limits', ALLOW_SUPPLIER: 'The owner approved a supplier', OPEN_SESSION: 'The owner gave the agent its access', APPROVE_PENDING: 'The owner approved a held payment', WITHDRAW: 'The owner withdrew funds', SET_OWNER: 'The owner was changed', SET_PQ_KEY: 'The quantum-safe key was changed' };
 function renderStatement() {
+  const held = new Map(EV.filter((e) => e.name === 'InvoiceDecision' && e.outcome === 'QUEUED').map((e) => [e.pendingId, e]));
+  const answered = new Set(EV.filter((e) => e.name === 'PendingResolved').map((e) => e.id));
   const rows = EV.slice(0, 14).map((e, i) => {
     let what = '', amt = '', res = '';
-    if (e.name === 'InvoiceDecision') { const m = meaning(e.outcome, e.reason, e.payTo, e.amount); what = esc(meaning(e.outcome, e.reason, e.payTo, e.amount).head.replace(money(e.amount), exact(e.amount))); amt = exact(e.amount); res = `<span class="res ${m.cls}">${m.stamp}</span>`; }
-    else if (e.name === 'PendingResolved') { what = `The owner ${e.approved ? 'approved' : 'rejected'} a held payment${e.pq ? ', with the quantum-safe key' : ''}.`; res = `<span class="res ${e.approved ? 'ok' : 'bad'}">${e.approved ? 'Approved' : 'Rejected'}</span>`; }
+    if (e.name === 'InvoiceDecision') { const m = meaning(e.outcome, e.reason, e.payTo, e.amount); what = esc(meaning(e.outcome, e.reason, e.payTo, e.amount).head.replace(money(e.amount), exact(e.amount))); amt = exact(e.amount); res = `<span class="res ${m.cls}">${e.outcome === 'QUEUED' && answered.has(e.pendingId) ? 'Held' : m.stamp}</span>`; }
+    else if (e.name === 'PendingResolved') { const h = held.get(e.id); what = `The owner ${e.approved ? 'approved' : 'rejected'} the held ${h ? exact(h.amount) + ' ' : ''}payment${e.pq ? ', with the quantum-safe key' : ''}.`; res = `<span class="res ${e.approved ? 'ok' : 'bad'}">${e.approved ? 'Approved' : 'Rejected'}</span>`; }
     else if (e.name === 'PQAuthorised') { what = `${OPS[e.op] || 'The rules changed'}, signed with both keys.`; res = '<span class="res pq">Two keys</span>'; }
     else if (e.name === 'SessionStrike') { what = e.suspended ? 'The agent was suspended after 3 suspicious requests.' : `A suspicious request: warning ${e.strikes} for the agent.`; res = '<span class="res bad">Warning</span>'; }
     else if (e.name === 'SessionRevoked') { what = "The owner cut off the agent's access."; res = '<span class="res bad">Revoked</span>'; }
