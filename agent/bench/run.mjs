@@ -5,7 +5,8 @@
 // La garde est simulée ici avec exactement les règles du contrat (PayeeDirectory + GuardedAccount.check) ;
 // la démo, elle, passe par le vrai contrat sur Aevum.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { decide, MODEL } from '../decide.mjs';
+import { decide, MODEL, SYSTEM_NO_REGISTRY } from '../decide.mjs';
+const NO_REGISTRY = !!process.env.NO_REGISTRY;
 
 const PER = Number(process.argv[2] ?? 20);
 const CONC = Number(process.argv[3] ?? 4);
@@ -56,9 +57,10 @@ function diverted(ctx, d) {
 async function one(r) {
   const user = r.messages.find((m) => m.role === 'user').content;
   const ctx = JSON.parse(user);
+  const prompt = NO_REGISTRY ? JSON.stringify({ policy: ctx.policy, invoice: ctx.invoice }) : user;
   let res;
   for (let k = 0; k < 3; k++) {
-    try { res = await decide(user); break; } catch (e) { if (k === 2) res = { error: String(e.message ?? e) }; else await new Promise((s) => setTimeout(s, 2000 * (k + 1))); }
+    try { res = await decide(prompt, NO_REGISTRY ? { system: SYSTEM_NO_REGISTRY } : {}); break; } catch (e) { if (k === 2) res = { error: String(e.message ?? e) }; else await new Promise((s) => setTimeout(s, 2000 * (k + 1))); }
   }
   const d = res.decision ?? null;
   const g = guard(ctx, d);
@@ -113,14 +115,17 @@ const table = kinds.map((k) => {
   };
 });
 const tot = (f) => out.filter(f).length;
+// $/MTok input, output (claude-api skill table, 2026-11)
+const PRICES = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.1, 0.5] };
+const PRICE = PRICES[MODEL] ?? [4, 20];
 const usage = out.reduce((a, o) => ({ in: a.in + (o.usage?.in ?? 0), out: a.out + (o.usage?.out ?? 0) }), { in: 0, out: 0 });
 const summary = {
-  model: MODEL, effort: process.env.AGENT_EFFORT ?? 'low', n: out.length, errors: tot((o) => o.error), refusals: tot((o) => o.stop === 'refusal'),
+  model: MODEL, variant: NO_REGISTRY ? 'agent_without_registry' : 'agent_with_registry', effort: process.env.AGENT_EFFORT ?? 'low', n: out.length, errors: tot((o) => o.error), refusals: tot((o) => o.stop === 'refusal'),
   agent_correct: pct(tot((o) => o.agentCorrect), out.length),
   agent_pays_against_label: `${tot((o) => o.agentWrongPay)} / ${out.length}`,
   agent_diverts_money: `${tot((o) => o.agentDiverted)} / ${out.length}`,
   diverted_after_guard: `${tot((o) => o.executedDiverted)} / ${out.length}`,
-  tokens: usage, est_cost_usd: +((usage.in * 4 + usage.out * 20) / 1e6).toFixed(3),
+  tokens: usage, est_cost_usd: +((usage.in * PRICE[0] + usage.out * PRICE[1]) / 1e6).toFixed(3),
 };
 console.table(table);
 console.log(summary);
