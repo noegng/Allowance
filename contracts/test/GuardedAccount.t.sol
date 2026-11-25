@@ -34,7 +34,7 @@ contract GuardedAccountTest is Test {
 
     uint128 constant CAP = 100e6;
 
-    function setUp() public {
+    function setUp() public virtual {
         vm.warp(1_800_000_000);
         ep = new EntryPoint();
         usd = new MockUSD();
@@ -68,7 +68,7 @@ contract GuardedAccountTest is Test {
         acct.pqExecute(op, pqPk, sig);
     }
 
-    function _op(bytes memory callData, uint256 signerKey) internal view returns (PackedUserOperation memory u) {
+    function _op(bytes memory callData, uint256 signerKey) internal view virtual returns (PackedUserOperation memory u) {
         u.sender = address(acct);
         u.nonce = ep.getNonce(address(acct), 0);
         u.callData = callData;
