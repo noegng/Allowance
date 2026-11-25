@@ -35,7 +35,7 @@ and 1 in 8 with Claude Haiku 5.5**, mostly look-alike addresses and unknown supp
 
 ## Live on Aevum testnet
 
-Explorer: `https://explorer-test.qday.info`. Sources of the four contracts below are **verified on the explorer**.
+Explorer: `https://explorer-test.qday.info`. Sources of the first four contracts below (account, directory, ML-DSA-65 verifier, paymaster) are **verified on the explorer**.
 
 | Contract | Address |
 |---|---|
@@ -130,7 +130,7 @@ Details: [`agent/bench/RESULTS.md`](agent/bench/RESULTS.md), per invoice in `age
 
 ## Try it
 
-**Dashboard** (account state, live decisions, human queue, and *Try to fool the guard*: a free read-only `check()` on Aevum):
+**Dashboard** (account state, live decisions, human queue, and *Try to fool it*: a free read-only `check()` on Aevum):
 
 ```bash
 docker build -t allowance . && docker run --rm -p 8080:8080 -p 4020:4020 -p 4021:4021 allowance
@@ -144,14 +144,31 @@ the facilitator only forwards UserOperations the agent has signed.
 **Run the agent** against the supplier server (needs a session key opened by the owner and an Anthropic API key in `agent/.env`):
 
 ```bash
-cd x402 && npm install && node facilitator.mjs & node supplier-server.mjs &
-AGENT_KEY=0x... AGENT_MODEL=claude-haiku-5-5 node --env-file=../agent/.env agent-client.mjs http://127.0.0.1:4021/acme/invoices/INV-1
+cd x402 && npm install
+node facilitator.mjs & node supplier-server.mjs &
+export AGENT_KEY=0x...    # the agent's session key, opened by the owner (OPEN_SESSION)
+AGENT_MODEL=claude-haiku-5-5 node --env-file=../agent/.env agent-client.mjs http://127.0.0.1:4021/acme/invoices/INV-1
 node agent-client.mjs http://127.0.0.1:4021/impostor/invoices/INV-2 --no-llm    # compromised agent: refused at /verify
 node agent-client.mjs http://127.0.0.1:4021/lookalike/invoices/INV-3 --no-llm   # look-alike: human queue
 ```
 
 **Owner operations** (ECDSA + ML-DSA-65): `cd pq && node cli.mjs keygen <file>` then
 `node owner-op.mjs ../deployments/44005.json <ecdsa-key.json> <mldsa-key.json> SET_POLICY 100000 500000 800000`.
+
+**Environment variables** (none is needed to run the dashboard; addresses and RPC come from `deployments/44005.json`;
+template in [`agent/.env.example`](agent/.env.example)):
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | `agent/`, `x402/agent-client.mjs` | Claude API key, in `agent/.env` (never in git) |
+| `AGENT_MODEL` | `agent/decide.mjs` | model id, default `claude-opus-5-5` |
+| `AGENT_EFFORT` | `agent/decide.mjs`, bench | effort, default `low` |
+| `AGENT_KEY` | `x402/agent-client.mjs`, `sdk/scenarios.mjs` | the agent's session private key (testnet) |
+| `OWNER_KEY` | `sdk/scenarios.mjs` | owner's ECDSA key, to approve or reject queued payments in the scenarios |
+| `NO_REGISTRY`, `RESCORE` | `agent/bench/run.mjs` | bench without the supplier registry in the prompt; rescore saved results |
+| `HOST` | `web/server.mjs` | bind address (the public dashboard listens on `127.0.0.1` behind Caddy) |
+| `OWNER_DEMO=1`, `KEYS_DIR` | `web/server.mjs` | local demo only: enable the owner's buttons, with keys outside the repo |
+| `ONLINE=1` | `sdk` tests | also compare the userOpHash with the EntryPoint on Aevum |
 
 ## Tests
 
