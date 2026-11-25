@@ -193,7 +193,11 @@ h2{margin:0;font-size:clamp(28px,3.2vw,42px);line-height:1.05;font-weight:600}
 .paper .addr{font:13px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 .addr mark{background:#ffe3a3;color:inherit}
 .addr .diff{color:#c8261b;font-weight:700}
-.paper .stamp{font-size:24px;padding:5px 12px;border-width:4px}
+.amt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px}
+.amt-row .amt{margin:0}
+.paper .stamp{position:static;flex:none;font-size:17px;padding:4px 10px;border-width:3px;transform:rotate(-8deg) scale(2.2);opacity:0}
+.paper .stamp.go{animation:stampIn .32s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes stampIn{to{transform:rotate(-8deg) scale(1);opacity:.9}}
 .scanline{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .scanline::before{content:"";position:absolute;left:0;right:0;height:3px;top:0;background:var(--cob);animation:scan 1s ease-in-out infinite}
 @keyframes scan{to{top:100%}}
@@ -370,25 +374,20 @@ section[id]{scroll-margin-top:56px}
 .sheen{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
   background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.28) 42%,rgba(150,190,255,.18) 50%,transparent 62%);background-size:260% 100%;background-position:calc(50% + var(--tx)*40%) 0;transition:background-position .9s cubic-bezier(.2,.8,.2,1)}
 .frag{position:absolute;z-index:2;transform:translate(calc(var(--tx)*var(--depth)*1px),calc(var(--ty)*var(--depth)*1px));transition:transform .9s cubic-bezier(.2,.8,.2,1)}
-/* the three answers: paper invoices on the desk, each with its ink stamp */
-.slipH{position:relative;width:212px;padding:11px 13px 12px;border-radius:2px;background:var(--paper);color:var(--paper-ink);transform:rotate(var(--rot));
-  box-shadow:0 1px 0 rgba(0,0,0,.12),0 18px 34px -10px rgba(0,0,0,.65);animation:slipIn .9s cubic-bezier(.2,.9,.3,1) var(--dl) backwards}
-.slipH::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 21px,rgba(123,110,78,.07) 21px 22px)}
-@keyframes slipIn{from{opacity:0;transform:translateY(-34px) rotate(calc(var(--rot) * 3)) scale(1.04)}}
-.sh-top{display:flex;justify-content:space-between;font:600 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#7b6e4e;padding-bottom:7px;border-bottom:1px dashed var(--paper-rule)}
-.sh-from{display:block;margin-top:8px;font:600 13px Inter,sans-serif}
-.sh-amt{font:700 24px/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:2px 0 3px}
-.slipH code{display:block;font:11px ui-monospace,Menlo,monospace;color:#5c5240}
-.slipH code u{text-decoration:none;background:rgba(200,38,27,.16);color:#c8261b;font-weight:700}
-.slipH em{display:block;margin-top:5px;font:italic 11.5px Inter,sans-serif;color:#7b6e4e}
-.hstamp{position:absolute;right:10px;top:56px;padding:3px 9px;border:3px solid currentColor;border-radius:4px;font:700 17px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;
-  transform:rotate(-14deg);opacity:.88;mix-blend-mode:multiply;
-  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.75'/%3E%3C/filter%3E%3Crect width='120' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
-  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.75'/%3E%3C/filter%3E%3Crect width='120' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation:hstamp .34s cubic-bezier(.2,1.5,.4,1) calc(var(--dl) + .75s) backwards}
-@keyframes hstamp{from{transform:rotate(-14deg) scale(2.4);opacity:0}}
-.hstamp.ok{color:#0a7d45}.hstamp.hold{color:#b86e00}.hstamp.bad{color:#c8261b}
-.f-ok{left:-2%;top:0}.f-hold{right:0;top:28px}.f-bad{left:10%;bottom:-6px}
+/* the three answers: the card's activity, as a bank app lists it */
+.feed{right:0;bottom:6px;width:340px}
+.feed-in{padding:6px 0;border-radius:12px;background:#10131d;border:1px solid rgba(255,255,255,.08);box-shadow:0 24px 50px -18px rgba(0,0,0,.7);animation:feedIn .8s cubic-bezier(.2,.8,.2,1) .8s backwards}
+@keyframes feedIn{from{opacity:0;transform:translateY(14px)}}
+.feed-hd{display:flex;justify-content:space-between;padding:8px 16px 8px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#6f7890}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) auto 62px;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid rgba(255,255,255,.06);animation:feedIn .6s cubic-bezier(.2,.8,.2,1) var(--dl) backwards}
+.frow b{display:block;font:500 14px Inter,sans-serif;color:var(--night-ink)}
+.frow small{display:block;font:11.5px ui-monospace,Menlo,monospace;color:#6f7890;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.famt{font:500 14px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--night-ink)}
+.st{justify-self:end;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;animation:stIn .4s ease calc(var(--dl) + .45s) backwards}
+.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st.ok{color:#38c98a}.st.hold{color:#f0a43a}.st.bad{color:#ff6b5e}
+@keyframes stIn{from{opacity:0}}
+.card3d{left:42%;top:35%}
 @supports (animation-timeline:view()){
   .scene{animation:sceneOut linear both;animation-timeline:view();animation-range:exit 10% exit 100%}
   @keyframes sceneOut{to{transform:translateY(-70px) scale(.94);opacity:.25}}
@@ -512,9 +511,9 @@ section[id]{scroll-margin-top:56px}
   .desk{grid-template-columns:minmax(0,1fr)}
   .slips{grid-template-columns:minmax(0,1fr)}.phone-col{max-width:340px}
   .status{font-size:12px}
-  .scene{height:330px}.card3d{width:min(300px,78%)}.card-bot{gap:12px}.card-bot b{font-size:11px}.card-brand{font-size:15px}
-  .slipH{width:168px;padding:8px 10px 9px}.sh-amt{font-size:19px}.slipH em{display:none}.hstamp{font-size:14px;top:38px}
-  .f-ok{top:0}.f-hold{right:0;top:auto;bottom:8px}.f-bad{display:none}
+  .scene{height:390px}.card3d{width:min(300px,78%)}.card-bot{gap:12px}.card-bot b{font-size:11px}.card-brand{font-size:15px}
+  .card3d{top:30%}.frow small .ad{display:none}
+  .feed{width:290px;bottom:0}.frow{padding:8px 12px;gap:8px;grid-template-columns:minmax(0,1fr) auto 56px}.feed-hd{padding:6px 12px}.frow b{font-size:13px}
   .roll{padding:18px 16px}.roll-hd span:last-child{margin-left:0}
   .printer .pr-name{font-size:10px}
 }
@@ -526,4 +525,4 @@ section[id]{scroll-margin-top:56px}
   .tag-pin span{font-size:11px}.tag-pin:nth-of-type(2) span{top:20px}
   .grid160{gap:3px}
 }
-@media (prefers-reduced-motion:reduce){.js .split .w>span,.js .split .kick,.js .hero-copy>*{transform:none!important;opacity:1!important}.js .roll{clip-path:none;transform:none}.js #limits .scale .z{transform:none}.js #limits .tag-pin{opacity:1;translate:0}.pulse{display:none}*,*::before,*::after{animation:none!important;transition:none!important}.js .rv,.js .rv-item{opacity:1;transform:none}.step{opacity:1}.stamp{opacity:.9;transform:translate(-50%,-50%) rotate(-12deg)}}
+@media (prefers-reduced-motion:reduce){.paper .stamp.go{opacity:.9;transform:rotate(-8deg)}.js .split .w>span,.js .split .kick,.js .hero-copy>*{transform:none!important;opacity:1!important}.js .roll{clip-path:none;transform:none}.js #limits .scale .z{transform:none}.js #limits .tag-pin{opacity:1;translate:0}.pulse{display:none}*,*::before,*::after{animation:none!important;transition:none!important}.js .rv,.js .rv-item{opacity:1;transform:none}.step{opacity:1}.stamp{opacity:.9;transform:translate(-50%,-50%) rotate(-12deg)}}

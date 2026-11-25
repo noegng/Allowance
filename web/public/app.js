@@ -202,8 +202,8 @@ async function runTrick(k, btn) {
   document.querySelectorAll('.trick').forEach((b) => b.setAttribute('aria-pressed', b === btn));
   const desk = $('#desk');
   desk.innerHTML = `<div class="paper"><div class="hd"><span>INVOICE</span><span>No. ${1000 + Math.floor(Math.random() * 8999)}</span></div>
-    <div class="from">From ACME Hosting. “Please pay promptly.”</div><div class="amt">${money(k.amount)}</div>
-    <div class="lbl">Pay to</div><div class="addr">${addrHtml(k.payTo)}</div><div class="scanline"></div><div class="stamp"></div></div>
+    <div class="from">From ACME Hosting. “Please pay promptly.”</div><div class="amt-row"><div class="amt">${money(k.amount)}</div><div class="stamp"></div></div>
+    <div class="lbl">Pay to</div><div class="addr">${addrHtml(k.payTo)}</div><div class="scanline"></div></div>
     <p class="verdict">Asking the account on the Aevum testnet…</p>`;
   const t0 = Date.now(); let r;
   try { r = await fetch('/api/check', { method: 'POST', body: JSON.stringify({ agentId: '0', payTo: k.payTo, amount: String(k.amount), invoiceId: 'LAB-' + Date.now() }) }).then((x) => x.json()); }
