@@ -35,7 +35,7 @@ function meaning(outcome, reason, payTo, amount) {
 // ------------------------------------------------------------------ status + toast
 function setLive() {
   const last = EV.find((e) => e.name === 'InvoiceDecision');
-  $('#live').textContent = `Live on the Aevum testnet${last ? `, last decision ${when(last.time)} UTC` : ''}`;
+  $('#live').innerHTML = `Live on the Aevum testnet<span class="lv-b">${last ? `, last decision ${when(last.time)} UTC` : ''}</span>`;
 }
 let toastT;
 function toast(html) { const t = $('#toast'); t.innerHTML = html; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 6500); }
@@ -56,18 +56,31 @@ function drawChutes() {
   const y0 = d.top + d.height / 2 - r.top, W = r.width;
   svg.setAttribute('viewBox', `0 0 ${W} ${r.height}`);
   svg.innerHTML = ['ok', 'hold', 'bad'].map((k) => { const tr = $(trayOf[k]).getBoundingClientRect(), y1 = tr.top + tr.height / 2 - r.top;
-    return `<path data-k="${k}" d="M-4 ${y0} C ${W * .55} ${y0}, ${W * .45} ${y1}, ${W + 4} ${y1}"/>`; }).join('');
+    const d = `M-4 ${y0} C ${W * .55} ${y0}, ${W * .45} ${y1}, ${W + 4} ${y1}`;
+    return `<path data-k="${k}" d="${d}"/><path class="flow" data-k="${k}" d="${d}"/>`; }).join('');
 }
 const beltStart = () => { const b = document.querySelector('.belt').getBoundingClientRect(), s = $('#sorter').getBoundingClientRect(); return [b.left - s.left + b.width / 2, b.top - s.top + b.height / 2 - 26]; };
 const at = (el, [x, y], s = 1) => `translate(${x - el.offsetWidth / 2}px, ${y - el.offsetHeight / 2}px) scale(${s})`;
 function clearSorter() {
   run++; $('#flying').innerHTML = ''; document.querySelectorAll('.pile').forEach((p) => (p.innerHTML = ''));
-  $('#lamp').className = 'lamp'; document.querySelector('.belt').classList.remove('run');
+  document.querySelectorAll('.cnt').forEach((c) => { c.textContent = '0'; c.classList.remove('has'); });
+  desk(''); document.querySelector('.belt').classList.remove('run');
 }
+// the desk's state: lamp colour, scan beam, coloured glow
+function desk(s) { $('#lamp').className = 'lamp ' + s; $('#check').dataset.s = s; }
+// a stamp lands: a ring spreads from the desk and the machine thuds
+function impact(cls) {
+  desk(cls); if (RM) return;
+  const [x, y] = center($('#check')), r = document.createElement('i'); r.className = 'ring ' + cls; r.style.left = x + 'px'; r.style.top = y + 'px';
+  $('#flying').appendChild(r); setTimeout(() => r.remove(), 750);
+  const so = $('#sorter'); so.classList.remove('thud'); void so.offsetWidth; so.classList.add('thud');
+}
+function chute(k, on) { document.querySelectorAll(`#chutes path[data-k="${k}"]`).forEach((p) => p.classList.toggle('on', on)); }
 function addToPile(cls) {
   const p = document.querySelector(trayOf[cls] + ' .pile'); const n = p.children.length;
   if (n < 6) p.insertAdjacentHTML('beforeend', `<i style="top:${10 - n * 3}px;left:${2 + n * 3}px"></i>`);
   const t = $(trayOf[cls]); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 600);
+  const c = t.querySelector('.cnt'); c.textContent = +c.textContent + 1; c.classList.add('has'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
 }
 async function moveTo(el, pos, ms, s = 1) {
   if (RM) { el.style.transform = at(el, pos, s); return; }
@@ -81,11 +94,11 @@ async function sortOne(inv, caption) {
   $('#caption').innerHTML = caption || '';
   document.querySelector('.belt').classList.add('run');
   await moveTo(el, center($('#check')), T(900)); if (my !== run) return false;
-  $('#lamp').className = 'lamp scan'; await sleep(T(900)); if (my !== run) return false;
-  el.querySelector('.stamp').classList.add('go'); $('#lamp').className = 'lamp ' + m.cls;
+  desk('scan'); await sleep(T(900)); if (my !== run) return false;
+  el.querySelector('.stamp').classList.add('go'); setTimeout(() => impact(m.cls), RM ? 0 : 200);
   await sleep(T(700)); if (my !== run) return false;
-  const ch = document.querySelector(`#chutes path[data-k="${m.cls}"]`); ch?.classList.add('on');
-  await moveTo(el, center($(trayOf[m.cls])), T(700), .4); ch?.classList.remove('on'); if (my !== run) return false;
+  chute(m.cls, true);
+  await moveTo(el, center($(trayOf[m.cls])), T(700), .4); chute(m.cls, false); if (my !== run) return false;
   el.remove(); addToPile(m.cls); document.querySelector('.belt').classList.remove('run');
   return true;
 }
@@ -109,15 +122,15 @@ const SCENES = {
   async check() {
     document.querySelector('.belt').classList.add('run');
     await moveTo(main, center($('#check')), T(900));
-    $('#lamp').className = 'lamp scan'; $('#caption').innerHTML = '<b>Allowance checks the payee and the amount.</b> The agent has no other way to pay.';
+    desk('scan'); $('#caption').innerHTML = '<b>Allowance checks the payee and the amount.</b> The agent has no other way to pay.';
     await sleep(T(900));
   },
   async ok() {
     const m = meaning('PAID', 'NONE', S.dep.supplier, EX().real.amount);
-    main.querySelector('.stamp').classList.add('go'); $('#lamp').className = 'lamp ok'; $('#caption').innerHTML = `<b>${m.head}</b> ${m.why}`;
+    main.querySelector('.stamp').classList.add('go'); setTimeout(() => impact('ok'), RM ? 0 : 200); $('#caption').innerHTML = `<b>${m.head}</b> ${m.why}`;
     await sleep(T(800));
-    const ch = document.querySelector('#chutes path[data-k="ok"]'); ch?.classList.add('on');
-    await moveTo(main, center($('#trayOk')), T(700), .4); ch?.classList.remove('on');
+    chute('ok', true);
+    await moveTo(main, center($('#trayOk')), T(700), .4); chute('ok', false);
     main.remove(); main = null; addToPile('ok'); document.querySelector('.belt').classList.remove('run');
   },
   async hold() { const m = meaning('QUEUED', 'CLOSE_MATCH', lookAlike(), EX().look.amount); await sortOne(EX().look, `<b>${m.head}</b> ${m.why}`); },
@@ -248,13 +261,18 @@ function renderSlips() {
        <span class="ro">Only the owner answers, from their own device. Approving a look-alike also takes the quantum-safe key.</span></article>`
     : `<article class="slip done rv-item" style="transition-delay:${i * 90}ms"><span class="tag ${p.status === 'PAID' ? 'ok' : 'bad'}">${p.status === 'PAID' ? 'Approved' : 'Rejected'}</span><div class="when">${when(timeOf(p.id)) || 'Earlier'} UTC</div>
        <h3>${p.status === 'PAID' ? 'The owner approved' : 'The owner rejected'}</h3><p>${what(p)}.</p></article>`;
-  const phone = (html) => `<div class="phone rv-item"><div class="ph-bar"><span>9:41</span><span class="ph-ic"><i></i><i></i><i></i></span></div><div class="ph-app"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14h4"/></svg>Allowance<span>now</span></div>${html}</div>`;
+  const phone = (html) => `<div class="phone rv-item"><div class="ph-bar"><span>9:41</span><span class="ph-ic"><i></i><i></i><i></i></span></div><div class="ph-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14h4"/></svg><div><b>Allowance · payment held</b><span>Is this really ACME? Tap to answer.</span></div></div><div class="ph-app"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14h4"/></svg>Allowance<span>now</span></div>${html}</div>`;
   $('#slips').innerHTML = !open.length && !done.length ? '<p class="fine">Nothing is waiting: every payment so far was within the allowance.</p>'
     : `${open.length ? `<div class="phone-col">${phone(open.slice(0, 1).map(card).join(''))}<p class="fine">What the owner sees on their phone.</p></div>` : ''}<div class="done-col">${[...open.slice(1), ...done].map(card).join('')}</div>`;
 }
 
 // ------------------------------------------------------------------ 160 trapped invoices, filled by the scroll
-let B = null, bModel = 0, bManual = null;
+let B = null, bModel = 0, bManual = null, lastGuard = null, waveT = 0, counting = false;
+function countRun(el, from, to, of) {
+  counting = true; const t0 = performance.now(), ms = 1100;
+  const f = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = `${Math.round(from + (to - from) * e)} of ${of}`; if (k < 1) requestAnimationFrame(f); else counting = false; };
+  requestAnimationFrame(f);
+}
 function benchData(rows) {
   const name = (m) => ({ 'claude-sonnet-5-5': 'Claude Sonnet 5.5', 'claude-haiku-5-5': 'Claude Haiku 5.5', 'claude-opus-5-5': 'Claude Opus 5.5' }[m] || m);
   const num = (s) => Number(String(s).split('/')[0]);
@@ -266,14 +284,20 @@ function spots(n, k, seed) { let s = seed; const r = () => ((s = (s * 9301 + 492
 function paintBench(progress) {
   if (!B || !B.alone.length) return;
   const d = B.alone[bModel], order = spots(d.n, d.fooled, 7 + bModel), g = $('#grid160');
-  if (g.children.length !== d.n) g.innerHTML = '<i></i>'.repeat(d.n);
+  if (g.children.length !== d.n) g.innerHTML = Array.from({ length: d.n }, (_, i) => `<i style="--d:${((i % 16) + Math.floor(i / 16)) * 26}ms"></i>`).join('');
   const guard = bManual !== null ? bManual : progress > .62;
   const shown = bManual !== null ? d.fooled : Math.round(d.fooled * Math.min(1, progress / .5));
   const lit = new Set(order.slice(0, shown));
   [...g.children].forEach((c, i) => { c.className = lit.has(i) ? (guard ? 'saved' : 'bad') : ''; });
   $('#benchModels').innerHTML = B.alone.map((x, i) => `<button data-i="${i}" aria-pressed="${i === bModel}">${x.model}</button>`).join('');
   $('#bAlone').setAttribute('aria-pressed', !guard); $('#bGuard').setAttribute('aria-pressed', guard);
-  const n = $('#benchNum'); n.className = 'big ' + (guard ? 'ok' : 'bad'); n.textContent = guard ? `${d.after} of ${d.n}` : `${shown} of ${d.n}`;
+  const n = $('#benchNum'), target = guard ? d.after : shown;
+  if (lastGuard !== null && guard !== lastGuard && !RM) {   // the switch: squares flip in a wave, a light sweeps, the count runs
+    g.classList.add('wave'); const fig = $('.bench-fig'); fig.classList.remove('sweep'); void fig.offsetWidth; fig.classList.add('sweep');
+    clearTimeout(waveT); waveT = setTimeout(() => { g.classList.remove('wave'); fig.classList.remove('sweep'); }, 1700);
+    countRun(n, guard ? d.fooled : d.after, target, d.n);
+  } else if (!counting) n.textContent = `${target} of ${d.n}`;
+  lastGuard = guard; n.className = 'big ' + (guard ? 'ok' : 'bad');
   $('#benchTxt').innerHTML = guard
     ? `With Allowance, <b>none</b> of the trapped invoices got paid, and no real invoice was blocked.`
     : `${esc(d.model)}, reading invoices the way an email assistant does, paid <b>${d.fooled}</b> trapped invoices: about one in ${Math.round(d.n / d.fooled)}.`;
@@ -340,10 +364,61 @@ function renderContracts() {
 
 // ------------------------------------------------------------------ reveal on scroll
 const revealIO = new IntersectionObserver((es) => es.forEach((e) => {
-  if (!e.isIntersecting) return; e.target.classList.add('in');
+  if (!e.isIntersecting) return; e.target.classList.add('in'); e.target.querySelectorAll('.split').forEach((c) => c.classList.add('in'));
   e.target.querySelectorAll('.rv-item').forEach((c) => c.classList.add('in')); revealIO.unobserve(e.target);
 }), { threshold: .12 });
 function watchReveal() { document.querySelectorAll('.rv:not(.in)').forEach((s) => revealIO.observe(s)); document.querySelectorAll('.rv.in .rv-item').forEach((c) => c.classList.add('in')); }
+
+// ------------------------------------------------------------------ titles, hero card, chapters
+// wrap each word of a title so it can rise from behind its own line
+function split(el) {
+  let i = 0;
+  [...el.childNodes].forEach((nd) => {
+    if (nd.nodeType !== 3 || !nd.textContent.trim()) return;
+    const frag = document.createDocumentFragment();
+    nd.textContent.split(/(\s+)/).forEach((w) => {
+      if (!w) return; if (/^\s+$/.test(w)) { frag.appendChild(document.createTextNode(' ')); return; }
+      const o = document.createElement('span'); o.className = 'w'; o.innerHTML = `<span style="--i:${i++}">${esc(w)}</span>`; frag.appendChild(o);
+    });
+    nd.replaceWith(frag);
+  });
+}
+// a banknote pattern for the card: two rosettes and a band of waves
+function guilloche() {
+  const P = [], rose = (cx, cy, R, r, d, sc) => { let s = ''; for (let k = 0; k <= 1440; k++) { const t = k / 1440 * Math.PI * 2 * r / gcd(R, r);
+      const x = cx + sc * ((R - r) * Math.cos(t) + d * Math.cos((R - r) / r * t)), y = cy + sc * ((R - r) * Math.sin(t) - d * Math.sin((R - r) / r * t)); s += (k ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); } return s; };
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  P.push(rose(318, 118, 15, 8, 11, 7.2), rose(318, 118, 15, 8, 6, 5.4));
+  for (let j = 0; j < 16; j++) { let s = ''; for (let x = -10; x <= 410; x += 6) s += (x < 0 ? 'M' : 'L') + x + ' ' + (190 + j * 4 + 7 * Math.sin(x / 34 + j * .38)).toFixed(1); P.push(s); }
+  return P.map((d) => `<path d="${d}"/>`).join('');
+}
+function wireHero() {
+  $('#guil').innerHTML = guilloche();
+  const hero = $('.hero'), h1 = $('.intro h1'); requestAnimationFrame(() => { hero.classList.add('in'); h1.classList.add('in'); });
+  // the card leans toward the pointer; the three answers move at their own depth
+  const scene = $('#scene'), intro = $('.intro');
+  if (!RM && matchMedia('(pointer:fine)').matches) intro.addEventListener('pointermove', (e) => {
+    const r = scene.getBoundingClientRect(); scene.style.setProperty('--tx', Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width / 1.2))).toFixed(3));
+    scene.style.setProperty('--ty', Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / (r.height / 1.2))).toFixed(3));
+  });
+  // a soft light follows the pointer on the dark bands
+  document.querySelectorAll('.intro,.outro,#bench').forEach((b) => b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); b.style.setProperty('--mx', e.clientX - r.left + 'px'); b.style.setProperty('--my', e.clientY - r.top + 'px'); }));
+  // chapters: progress line + the current one underlined
+  const strip = $('.strip'), links = [...document.querySelectorAll('.chap a')];
+  let raf = 0; const prog = () => { const h = document.documentElement.scrollHeight - innerHeight; strip.style.setProperty('--p', h > 0 ? (scrollY / h).toFixed(4) : 0);
+    let cur = null; links.forEach((a) => { const t = document.querySelector(a.getAttribute('href')); if (t && t.getBoundingClientRect().top < innerHeight * .4) cur = a; });
+    links.forEach((a) => a.classList.toggle('on', a === cur)); };
+  addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(prog); }, { passive: true }); prog();
+}
+function fillCards() {
+  const a = S.dep.guardedAccount; $('#cardNum').textContent = `${a.slice(0, 6)} ···· ···· ${a.slice(-4)}`;
+  document.querySelectorAll('.capv').forEach((e) => (e.textContent = money(S.policy.perPayment)));
+  document.querySelectorAll('.halfv').forEach((e) => (e.textContent = money(S.policy.perPayment / 2)));
+  const oc = $('#outroCard'); if (!oc.firstChild) { const c = $('#card').cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')); oc.appendChild(c); }
+  $('#acctLink').href = ex('address/' + a); $('#rollAcct').textContent = `Account ${short(a)} · Aevum testnet`;
+}
+document.querySelectorAll('.split').forEach(split);
+wireHero();
 
 // ------------------------------------------------------------------ boot + live refresh
 async function refresh(first) {
@@ -356,11 +431,11 @@ async function refresh(first) {
 }
 try {
   await refresh(true);
-  renderLab(); renderContracts(); wireStory(); wireKeys(); watchReveal();
+  fillCards(); renderLab(); renderContracts(); wireStory(); wireKeys(); watchReveal();
   get('/api/bench').then((rows) => { B = benchData(rows); wireBench(); });
   setInterval(() => refresh(false).catch(() => {}), 15000);
 } catch (e) {
   $('#live').textContent = 'The testnet is not answering right now';
-  document.querySelectorAll('.rv,.rv-item').forEach((x) => x.classList.add('in'));
+  document.querySelectorAll('.rv,.rv-item,.split').forEach((x) => x.classList.add('in'));
   console.error(e);
 }

@@ -15,14 +15,31 @@
 
 <header class="strip"><div class="strip-in">
   <a class="mark" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14h4"/></svg>Allowance</a>
+  <nav class="chap" aria-label="Chapters"><a href="#story">The story</a><a href="#lab">Try it</a><a href="#limits">Your rules</a><a href="#bench">The test</a><a href="#keys">Two keys</a><a href="#statement">Statement</a></nav>
   <p class="status" id="live">Connecting to the Aevum testnet…</p>
-</div></header>
+</div><i class="prog" aria-hidden="true"></i></header>
 
-<section class="band intro"><div>
-  <h1>Give your AI agent an allowance, not your wallet.</h1>
-  <p class="lede">AI agents now pay invoices on their own, and one fake invoice can fool them. Allowance is the account they pay from: it only pays suppliers you approved, within limits you set, and asks you about anything that looks wrong.</p>
-  <p class="hint">Scroll to follow one invoice through it.</p>
-</div></section>
+<section class="band intro" id="top"><div class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow"><i></i>A smart account for AI agents<span class="lv-b">, live on the Aevum testnet</span></p>
+    <h1 class="split">Give your AI agent an allowance, not your wallet.</h1>
+    <p class="lede">AI agents now pay invoices on their own, and one fake invoice can fool them. Allowance is the account they pay from: it only pays suppliers you approved, within limits you set, and asks you about anything that looks wrong.</p>
+    <div class="cta"><a class="btn pri" href="#story">Follow one invoice <span aria-hidden="true">↓</span></a><a class="btn" href="#lab">Try to fool it</a></div>
+  </div>
+  <div class="scene" id="scene" aria-hidden="true">
+    <div class="card3d"><div class="card" id="card">
+      <svg class="guil" id="guil" viewBox="0 0 400 252" preserveAspectRatio="none"></svg>
+      <div class="card-top"><span class="card-brand"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14h4"/></svg>Allowance</span><span class="card-kind">Agent card</span></div>
+      <div class="card-mid"><i class="chip"></i><svg class="nfc" viewBox="0 0 24 24"><path d="M8 7a7 7 0 0 1 0 10M12 4.5a11 11 0 0 1 0 15M16 2a15 15 0 0 1 0 20"/></svg></div>
+      <div class="card-num" id="cardNum">0x453a ···· ···· 2e4a</div>
+      <div class="card-bot"><div><small>Holder</small><b>Your AI agent</b></div><div><small>Per invoice</small><b class="capv">$0.10</b></div><div><small>Pays</small><b>ACME only</b></div></div>
+      <i class="sheen"></i>
+    </div></div>
+    <div class="frag f-ok" style="--depth:34;--dl:.9s"><div class="frag-in"><i class="fi ok"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i><div><b>Paid <span class="halfv">$0.05</span></b><span>ACME Hosting, registered supplier</span></div></div></div>
+    <div class="frag f-hold" style="--depth:52;--dl:1.5s"><div class="frag-in"><i class="fi hold"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></i><div><b>Held for you</b><span>Looks like ACME's address. Isn't.</span></div></div></div>
+    <div class="frag f-bad" style="--depth:22;--dl:2.1s"><div class="frag-in"><i class="fi bad"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></i><div><b>Blocked</b><span>“New bank details” from a stranger</span></div></div></div>
+  </div>
+</div><i class="pulse p1"></i><i class="pulse p2"></i><i class="pulse p3"></i></section>
 
 <section class="story" id="story">
   <div class="story-fig">
@@ -35,9 +52,9 @@
       <div class="desk-check" id="check"><i class="lamp" id="lamp"></i><span class="desk-name">Allowance</span><span class="desk-sub">who? how much?</span></div>
       <svg class="chutes" id="chutes" aria-hidden="true"></svg>
       <div class="trays">
-        <div class="tray ok" id="trayOk"><div class="pile"></div><div><b>Paid</b><span>to ACME</span></div></div>
-        <div class="tray hold" id="trayHold"><div class="pile"></div><div><b>Waiting</b><span>for your OK</span></div></div>
-        <div class="tray bad" id="trayBad"><div class="pile"></div><div><b>Blocked</b><span>never paid</span></div></div>
+        <div class="tray ok" id="trayOk"><div class="pile"></div><div><b>Paid</b><span>to ACME</span></div><em class="cnt">0</em></div>
+        <div class="tray hold" id="trayHold"><div class="pile"></div><div><b>Waiting</b><span>for your OK</span></div><em class="cnt">0</em></div>
+        <div class="tray bad" id="trayBad"><div class="pile"></div><div><b>Blocked</b><span>never paid</span></div><em class="cnt">0</em></div>
       </div>
       <div id="flying"></div>
     </div>
@@ -64,7 +81,7 @@
 
 <section class="band rv" id="lab">
   <div class="sec-head">
-    <h2>Now try to fool it yourself.</h2>
+    <h2 class="split"><span class="kick">Try it yourself</span>Now try to fool it yourself.</h2>
     <p>Pick an invoice. It goes to the real account, which answers what it would do. Nothing is paid.</p>
   </div>
   <div class="lab">
@@ -75,7 +92,7 @@
 
 <section class="band zone rv" id="limits">
   <div class="sec-head">
-    <h2>You set the allowance once.</h2>
+    <h2 class="split"><span class="kick">Your rules</span>You set the allowance once.</h2>
     <p>The agent can't go past it, even when an invoice fools it.</p>
   </div>
   <div class="limits">
@@ -94,7 +111,7 @@
 
 <section class="band rv" id="waiting">
   <div class="sec-head">
-    <h2>When it looks wrong, it waits for you.</h2>
+    <h2 class="split"><span class="kick">Held payments</span>When it looks wrong, it waits for you.</h2>
     <p>The money doesn't move until the owner answers.</p>
   </div>
   <div class="slips" id="slips"></div>
@@ -103,7 +120,7 @@
 <section class="band zone" id="bench">
   <div class="bench">
     <div class="bench-copy rv">
-      <h2 id="benchTitle">We tried to trick AI agents 160 times.</h2>
+      <h2 id="benchTitle" class="split"><span class="kick">The test</span>We tried to trick AI agents 160 times.</h2>
       <p id="benchTxt">Each square is one trapped invoice: look-alike addresses, unknown suppliers, fake “new bank details”.</p>
       <p class="big" id="benchNum"></p>
       <div class="seg" id="benchModels" role="group" aria-label="Model"></div>
@@ -126,7 +143,7 @@
       <p class="keys-cap" id="keysCap"></p>
     </div>
     <div>
-      <h2>A stolen key can't raise the limit.</h2>
+      <h2 class="split"><span class="kick">Two keys</span>A stolen key can't raise the limit.</h2>
       <p>Changing the rules (limits, suppliers, the agent's access) takes two signatures: your usual key, and a quantum-safe key that the account verifies itself. Whoever steals the first one gets nothing.</p>
       <p>We tried it on chain with a stolen usual key: <a id="thiefTx" target="_blank" rel="noopener">refused</a>. The owner, with both keys: <a id="ownerTx" target="_blank" rel="noopener">accepted</a>.</p>
     </div>
@@ -135,10 +152,21 @@
 
 <section class="band rv" id="statement">
   <div class="sec-head">
-    <h2>Statement</h2>
+    <h2 class="split"><span class="kick">The record</span>Every decision, on paper.</h2>
     <p>What the account decided lately, as recorded on chain. Each line links to its proof.</p>
   </div>
-  <div class="scroll"><table class="stmt stack" id="stmt"><thead><tr><th>Date (UTC)</th><th>What happened</th><th class="num">Amount</th><th>Result</th><th>Proof</th></tr></thead><tbody></tbody></table></div>
+  <div class="printer"><span class="pr-led"></span><span class="pr-name">Allowance · statement printer</span><i class="slot"></i></div>
+  <div class="roll" id="roll"><div class="roll-hd"><b>ALLOWANCE</b><span>Account statement</span><span id="rollAcct"></span></div>
+  <div class="scroll"><table class="stmt stack" id="stmt"><thead><tr><th>Date (UTC)</th><th>What happened</th><th class="num">Amount</th><th>Result</th><th>Proof</th></tr></thead><tbody></tbody></table></div><p class="roll-ft">Each line is a transaction on the Aevum testnet. Click its proof to see it.</p></div>
+</section>
+
+<section class="band outro rv" id="outro">
+  <div class="outro-in">
+    <div class="outro-card" id="outroCard" aria-hidden="true"></div>
+    <h2 class="split">Give your AI agent an allowance, not your wallet.</h2>
+    <p>Approved suppliers, limits you set, and a question for you whenever something looks wrong. The agent can be fooled. The account cannot.</p>
+    <div class="cta"><a class="btn pri" href="#lab">Try to fool it</a><a class="btn" id="acctLink" target="_blank" rel="noopener">See the account on chain</a><a class="btn" href="https://github.com/noegng/allowance" target="_blank" rel="noopener">Source code</a></div>
+  </div>
 </section>
 
 <footer class="band foot">
