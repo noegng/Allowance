@@ -561,3 +561,5 @@ svg.ic-agent .ac{stroke:var(--cob)}
 .tray .ti{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mark svg{padding:3px;stroke-width:2.6}
 @media(max-width:600px){.tray .ti{display:none}}
+/* logo sans carré : le A seul, à la couleur du texte, barre verte = la limite */
+.mark svg{background:none;padding:0;width:28px;height:28px;stroke:currentColor;stroke-width:2.4}
