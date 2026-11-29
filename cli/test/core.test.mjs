@@ -100,3 +100,9 @@ test('runInit with noWait stops before any transaction when there is no gas', as
   assert.equal(chain.calls.length, 0);
   assert.ok(existsSync(join(dir, 'owner.json')), 'keys kept so the user can fund that address and rerun');
 });
+
+test('pendingIds: the contract numbers queued payments from 1 to nextPending included', async () => {
+  const { pendingIds } = await import('../core.mjs');
+  assert.deepEqual(pendingIds(0n), []);
+  assert.deepEqual(pendingIds(3n), [1n, 2n, 3n]);
+});

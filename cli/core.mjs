@@ -96,3 +96,6 @@ export async function runInit({ dir, chain, opts, log = console.log, noWait = fa
   }
   return st;
 }
+
+/** Ids of queued payments: GuardedAccount does `pid = ++nextPending`, so 1..nextPending included. */
+export const pendingIds = (next) => Array.from({ length: Number(next) }, (_, i) => BigInt(i + 1));

@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { Contract, ContractFactory, JsonRpcProvider, Wallet } from 'ethers';
 import { ownerOp as pqOwnerOp } from '../pq/owner-op.mjs';
+import { pendingIds } from './core.mjs';
 import { GuardedClient, OUTCOME, REASON, VERDICT } from '../sdk/userop.mjs';
 
 export const DEP = JSON.parse(readFileSync(new URL('../deployments/44005.json', import.meta.url)));
@@ -51,7 +52,7 @@ export function aevum(dep = DEP) {
         t.balanceOf(st.account), pm.credit(st.account), provider.getBalance(st.owner), t.balanceOf(st.owner),
       ]);
       const open = [];
-      for (let i = 0n; i < next; i++) {
+      for (const i of pendingIds(next)) {
         const p = await a.pending(i);
         if (Number(p.status) === 1) open.push({ id: i.toString(), agentId: p.agentId.toString(), payTo: p.payTo, amount: p.amount, reason: REASON[Number(p.reason)] });
       }
