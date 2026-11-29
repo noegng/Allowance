@@ -33,6 +33,32 @@ and 1 in 8 with Claude Haiku 5.5**, mostly look-alike addresses and unknown supp
 | **Gas in tUSD8** | `TUSD8Paymaster` pays the native gas and charges the account in tUSD8 from a prepaid credit: the agent's account holds no tQDAY. |
 | **The agent** | Claude (Messages API, structured output) reads the invoice and proposes; the contract decides. |
 
+## Use it (about 5 minutes, testnet)
+
+One command creates your keys and your own account: no Foundry, no config file, no key in your project.
+
+```bash
+git clone https://github.com/noegng/allowance && cd allowance && npm install && npm link   # adds the `allowance` command
+allowance init --per 0.10 --daily 0.50 --total 1 --supplier 0
+```
+
+`init` generates your owner keys (ECDSA + ML-DSA-65) and your agent's session key in `~/.allowance/default/`
+(readable by you only), shows your owner address and waits while you take free testnet gas from the
+[QDay faucet](https://faucet.qday.info/en). Then it deploys your account, sets the limits, allows the supplier and
+opens the agent's session, one step at a time: if anything stops, run it again and it resumes.
+
+```bash
+allowance fund 0.50                     # from your owner address: tUSD8 for the account + a gas credit, so the agent never needs gas
+allowance env >> my-agent/.env           # ALLOWANCE_ACCOUNT and AGENT_KEY for your agent
+allowance check --to 0x3aee8F875524127b5bC7A55BeD3E3097786e2458 --amount 0.05   # what would happen (free)
+allowance pay   --to 0x3aee8F875524127b5bC7A55BeD3E3097786e2458 --amount 0.05 --invoice INV-1
+allowance status                         # limits, spending, payments waiting for you
+allowance approve 0                      # or: allowance reject 0
+```
+
+Supplier `#0` is the demo supplier (ACME Hosting) registered in the on-chain directory. A look-alike or unknown
+address is held or refused by the account itself, whatever the agent decides.
+
 ## Live on Aevum testnet
 
 Explorer: `https://explorer-test.qday.info`. Sources of the first four contracts below (account, directory, ML-DSA-65 verifier, paymaster) are **verified on the explorer**.
@@ -128,7 +154,7 @@ Reading the invoice alone, cheaper models pay look-alike addresses (Haiku: half 
 setting the guard brings the money diverted to zero and blocked none of the legitimate payments the agent proposed.
 Details: [`agent/bench/RESULTS.md`](agent/bench/RESULTS.md), per invoice in `agent/bench/results/`.
 
-## Try it
+## Reproduce our demo
 
 **Dashboard** (account state, live decisions, human queue, and *Try to fool it*: a free read-only `check()` on Aevum):
 

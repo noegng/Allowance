@@ -1,0 +1,16 @@
+{
+  "name": "allowance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Give your AI agent an allowance, not your wallet: a guarded smart account on the Aevum testnet",
+  "bin": { "allowance": "cli/allowance.mjs" },
+  "files": ["cli", "pq/cli.mjs", "pq/owner-op.mjs", "pq/zknox", "sdk/userop.mjs", "deployments/44005.json"],
+  "scripts": { "test": "node --test cli/test/*.test.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@noble/hashes": "^2.0.1",
+    "@noble/post-quantum": "^0.5.4",
+    "ethers": "^6.16.0"
+  }
+}
