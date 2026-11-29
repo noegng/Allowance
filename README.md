@@ -56,6 +56,14 @@ allowance status                         # limits, spending, payments waiting fo
 allowance approve 0                      # or: allowance reject 0
 ```
 
+**Plug it into your agent (MCP).** Any MCP client gets three tools: `allowance_status`, `allowance_check` (free)
+and `allowance_pay`. The server reads only the agent's session key, never the owner's keys, so there is no tool to
+approve, reject or raise limits: a payment held for you waits for `allowance approve`.
+
+```bash
+claude mcp add allowance -- node "$PWD/cli/mcp.mjs"        # Claude Code; other clients: command `node cli/mcp.mjs`
+```
+
 Supplier `#0` is the demo supplier (ACME Hosting) registered in the on-chain directory. A look-alike or unknown
 address is held or refused by the account itself, whatever the agent decides.
 
