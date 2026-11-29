@@ -8,7 +8,7 @@
   <meta property="og:title" content="Allowance: give your AI agent an allowance, not your wallet">
   <meta property="og:description" content="A smart account for AI agents on the QDay Aevum testnet: approved suppliers, limits you set, and a question for you whenever an invoice looks wrong.">
   <meta property="og:type" content="website">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%234f74ff'/%3E%3Crect x='5' y='7.5' width='14' height='9' rx='1.5' fill='none' stroke='white' stroke-width='1.6'/%3E%3Cpath d='M5 11h14' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%234f74ff'/%3E%3Cpath d='M6.5 18.5L12 5.5l5.5 13' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M8.6 13.6h6.8' stroke='%233ddc97' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
   <script>document.documentElement.classList.add('js')</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
 <body>
 
 <header class="strip"><div class="strip-in">
-  <a class="mark" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14h4"/></svg>Allowance</a>
+  <a class="mark" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 18.5L12 5.5l5.5 13"/><path class="lim" d="M8.6 13.6h6.8"/></svg>Allowance</a>
   <nav class="chap" aria-label="Chapters"><a href="#story">The story</a><a href="#lab">Try it</a><a href="#limits">Your rules</a><a href="#bench">The test</a><a href="#keys">Two keys</a><a href="#statement">Statement</a></nav>
   <p class="status" id="live">Connecting to the Aevum testnet…</p>
 </div><i class="prog" aria-hidden="true"></i></header>
@@ -33,7 +33,7 @@
   <div class="scene" id="scene" aria-hidden="true">
     <div class="card3d"><div class="card" id="card">
       <svg class="guil" id="guil" viewBox="0 0 400 252" preserveAspectRatio="none"></svg>
-      <div class="card-top"><span class="card-brand"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14h4"/></svg>Allowance</span><span class="card-kind">Agent card</span></div>
+      <div class="card-top"><span class="card-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 18.5L12 5.5l5.5 13"/><path class="lim" d="M8.6 13.6h6.8"/></svg>Allowance</span><span class="card-kind">Agent card</span></div>
       <div class="card-mid"><i class="chip"></i><svg class="nfc" viewBox="0 0 24 24"><path d="M8 7a7 7 0 0 1 0 10M12 4.5a11 11 0 0 1 0 15M16 2a15 15 0 0 1 0 20"/></svg></div>
       <div class="card-num" id="cardNum">0x453a ···· ···· 2e4a</div>
       <div class="card-bot"><div><small>Holder</small><b>Your AI agent</b></div><div><small>Per invoice</small><b class="capv">$0.10</b></div><div><small>Pays</small><b>ACME only</b></div></div>
@@ -52,16 +52,16 @@
   <div class="story-fig">
     <div class="sorter" id="sorter" aria-label="Invoices going through Allowance">
       <div class="station agent" id="agent">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="12" width="32" height="26" rx="5"/><circle cx="19" cy="25" r="3"/><circle cx="29" cy="25" r="3"/><path d="M24 12V6M19 6h10M18 32h12"/></svg>
+        <svg class="ic-agent" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path class="ac" d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>
         <span>Your agent</span>
       </div>
       <div class="belt" aria-hidden="true"></div>
       <div class="desk-check" id="check"><i class="lamp" id="lamp"></i><span class="desk-name">Allowance</span><span class="desk-sub">who? how much?</span></div>
       <svg class="chutes" id="chutes" aria-hidden="true"></svg>
       <div class="trays">
-        <div class="tray ok" id="trayOk"><div class="pile"></div><div><b>Paid</b><span>to ACME</span></div><em class="cnt">0</em></div>
-        <div class="tray hold" id="trayHold"><div class="pile"></div><div><b>Waiting</b><span>for your OK</span></div><em class="cnt">0</em></div>
-        <div class="tray bad" id="trayBad"><div class="pile"></div><div><b>Blocked</b><span>never paid</span></div><em class="cnt">0</em></div>
+        <div class="tray ok" id="trayOk"><div class="pile"></div><div><b><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.7v5.4c0 4.4-3 7.6-7 8.9-4-1.3-7-4.5-7-8.9V5.7z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Paid</b><span>to ACME</span></div><em class="cnt">0</em></div>
+        <div class="tray hold" id="trayHold"><div class="pile"></div><div><b><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Waiting</b><span>for your OK</span></div><em class="cnt">0</em></div>
+        <div class="tray bad" id="trayBad"><div class="pile"></div><div><b><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.7v5.4c0 4.4-3 7.6-7 8.9-4-1.3-7-4.5-7-8.9V5.7z"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>Blocked</b><span>never paid</span></div><em class="cnt">0</em></div>
       </div>
       <div id="flying"></div>
     </div>
@@ -71,7 +71,7 @@
     <article class="step" data-step="arrive"><h2>An invoice arrives.</h2><p>Your agent finds it in an email, on a website or behind an API. It reads it and decides to pay. Maybe it's right. Maybe it was fooled.</p>
       <div class="vis mail"><div class="mail-hd"><span class="acme">A</span><div><b>ACME Hosting</b><span>billing@acme-hosting.example</span></div><time>09:41</time></div>
         <p class="mail-sub">Invoice 2291, server hosting, November</p><p>Amount due <b id="m1amt">$0.05</b>. Please pay to <code id="m1addr">0x3aee…2458</code>.</p>
-        <p class="agent-note"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="12" width="32" height="26" rx="5"/><circle cx="19" cy="25" r="3"/><circle cx="29" cy="25" r="3"/></svg>Your agent: “Looks legit, paying it.”</p></div></article>
+        <p class="agent-note"><svg class="ic-agent" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path class="ac" d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>Your agent: “Looks legit, paying it.”</p></div></article>
     <article class="step" data-step="check"><h2>It can't pay directly.</h2><p>The money sits in Allowance, and every payment goes through it first. Allowance asks two questions only.</p>
       <div class="vis ticket"><div class="q"><span>Who gets paid?</span><b id="t1who">0x3aee…2458</b><em>Is this the address ACME registered?</em></div><div class="q"><span>How much?</span><b id="t1amt">$0.05</b><em id="t1lim">Within the $0.10 allowance?</em></div></div></article>
     <article class="step" data-step="ok"><h2>The real supplier: paid.</h2><p>The address is the one ACME registered, and the amount is within the allowance. It goes through in seconds, without bothering you.</p>
@@ -146,7 +146,7 @@
     <div class="keys-art" id="keysArt" aria-hidden="true">
       <svg class="lock" viewBox="0 0 120 120"><path class="shackle" d="M40 54V38a20 20 0 0 1 40 0v16"/><rect x="22" y="54" width="76" height="54" rx="6"/><circle cx="60" cy="78" r="7"/><path d="M60 85v9"/></svg>
       <div class="key k1"><svg viewBox="0 0 64 24"><circle cx="12" cy="12" r="9"/><path d="M21 12h38M48 12v8M56 12v6"/></svg><span>your usual key</span></div>
-      <div class="key k2"><svg viewBox="0 0 64 24"><circle cx="12" cy="12" r="9"/><path d="M21 12h38M48 12v8M56 12v6"/></svg><span>your quantum-safe key</span></div>
+      <div class="key k2"><svg viewBox="0 0 64 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path class="lat" d="M9 3v18M15 3v18M3 9h18M3 15h18"/><path d="M21 12h38M48 12v8M56 12v6"/></svg><span>your quantum-safe key</span></div>
       <p class="keys-cap" id="keysCap"></p>
     </div>
     <div>
