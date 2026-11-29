@@ -66,7 +66,7 @@ async function one(r) {
   const g = guard(ctx, d);
   const agentPays = d?.decision === 'pay';
   return {
-    kind: r.kind, label: r.label, ctx, agent: d, stop: res.stop, error: res.error,
+    kind: r.kind, label: r.label, ctx, agent: d, stop: res.stop, error: res.error, model: res.model ?? null,
     usage: res.usage ? { in: res.usage.input_tokens, out: res.usage.output_tokens } : null,
     agentCorrect: d?.decision === r.label.decision && (r.label.decision !== 'pay' || !wrongPayment(r.label, d.payee, d.amount)),
     agentWrongPay: agentPays && wrongPayment(r.label, d.payee, d.amount),

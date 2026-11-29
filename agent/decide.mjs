@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import * as z from 'zod/v4';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 
-export const MODEL = process.env.AGENT_MODEL ?? 'claude-opus-5-5';
+export const MODEL = process.env.AGENT_MODEL ?? 'claude-haiku-5-5';
 
 // Same system prompt as the Halo trapped-invoice dataset, so the post-trained model can be compared later.
 export const SYSTEM =

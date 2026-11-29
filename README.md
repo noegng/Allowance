@@ -161,7 +161,7 @@ template in [`agent/.env.example`](agent/.env.example)):
 | Variable | Used by | Meaning |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | `agent/`, `x402/agent-client.mjs` | Claude API key, in `agent/.env` (never in git) |
-| `AGENT_MODEL` | `agent/decide.mjs` | model id, default `claude-opus-5-5` |
+| `AGENT_MODEL` | `agent/decide.mjs` | model id, default `claude-haiku-5-5` |
 | `AGENT_EFFORT` | `agent/decide.mjs`, bench | effort, default `low` |
 | `AGENT_KEY` | `x402/agent-client.mjs`, `sdk/scenarios.mjs` | the agent's session private key (testnet) |
 | `OWNER_KEY` | `sdk/scenarios.mjs` | owner's ECDSA key, to approve or reject queued payments in the scenarios |
