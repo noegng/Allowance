@@ -526,3 +526,27 @@ section[id]{scroll-margin-top:56px}
   .grid160{gap:3px}
 }
 @media (prefers-reduced-motion:reduce){.paper .stamp.go{opacity:.9;transform:rotate(-8deg)}.js .split .w>span,.js .split .kick,.js .hero-copy>*{transform:none!important;opacity:1!important}.js .roll{clip-path:none;transform:none}.js #limits .scale .z{transform:none}.js #limits .tag-pin{opacity:1;translate:0}.pulse{display:none}*,*::before,*::after{animation:none!important;transition:none!important}.js .rv,.js .rv-item{opacity:1;transform:none}.step{opacity:1}.stamp{opacity:.9;transform:translate(-50%,-50%) rotate(-12deg)}}
+
+/* =====================================================================================
+   ATMOSPHÈRE (reprise de Sift) : fond → points fixes → plaque en perspective (grille + anneaux) → vignette → contenu → grain
+   Accent bleu Allowance ; les sections deviennent translucides pour laisser voir la profondeur.
+   ===================================================================================== */
+body{position:relative;isolation:isolate}
+.atmo-dots,.atmo-plane,.atmo-vignette,.atmo-grain{position:fixed;inset:0;pointer-events:none}
+.atmo-dots{z-index:-3;background-image:radial-gradient(color-mix(in srgb,var(--ink) 16%,transparent) 1px,transparent 1.2px);background-size:24px 24px}
+.atmo-plane{z-index:-2;perspective:1400px;overflow:hidden}
+.atmo-plane-inner{position:absolute;left:50%;top:58%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;
+  transform:rotateX(var(--atmo-tilt,62deg)) rotateZ(var(--atmo-turn,-28deg));
+  background-color:color-mix(in srgb,#000 45%,transparent);
+  background-image:linear-gradient(color-mix(in srgb,var(--ink) 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 7%,transparent) 1px,transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent 100%);mask-image:radial-gradient(closest-side,#000 55%,transparent 100%)}
+.atmo-ring{position:absolute;left:50%;top:50%;width:52vmax;height:52vmax;margin:-26vmax 0 0 -26vmax;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.atmo-ring.r2{width:30vmax;height:30vmax;margin:-15vmax 0 0 -15vmax;border-color:color-mix(in srgb,#4f74ff 45%,transparent);box-shadow:0 0 60px color-mix(in srgb,#4f74ff 18%,transparent)}
+.atmo-vignette{z-index:-1;background:radial-gradient(ellipse at 50% 40%,transparent 55%,color-mix(in srgb,#000 55%,transparent) 100%)}
+.atmo-grain{z-index:70;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
+.zone{background:color-mix(in srgb,var(--zone) 55%,transparent)}
+.intro{background:radial-gradient(900px 480px at 88% -10%,rgba(18,64,224,.45),transparent 65%),radial-gradient(700px 400px at 0% 120%,rgba(18,64,224,.18),transparent 60%),color-mix(in srgb,var(--night) 35%,transparent)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .atmo-plane-inner{background-color:color-mix(in srgb,#fff 45%,transparent)}:root:not([data-theme=dark]) .atmo-vignette{background:none}}
+:root[data-theme=light] .atmo-plane-inner{background-color:color-mix(in srgb,#fff 45%,transparent)}
+:root[data-theme=light] .atmo-vignette{background:none}
