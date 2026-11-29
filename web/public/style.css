@@ -546,6 +546,8 @@ body{position:relative;isolation:isolate}
 .zone{background:color-mix(in srgb,var(--zone) 55%,transparent)}
 .intro{background:radial-gradient(900px 480px at 88% -10%,rgba(18,64,224,.45),transparent 65%),radial-gradient(700px 400px at 0% 120%,rgba(18,64,224,.18),transparent 60%),color-mix(in srgb,var(--night) 35%,transparent)}
 .intro::before{display:none}
+.outro{background:radial-gradient(800px 420px at 50% 0%,rgba(18,64,224,.4),transparent 70%),color-mix(in srgb,var(--night) 35%,transparent)}
+.outro::before{display:none}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) .atmo-vignette{background:none}}
 :root[data-theme=light] .atmo-vignette{background:none}
 
