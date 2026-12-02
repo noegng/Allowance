@@ -641,3 +641,52 @@ svg.ic-agent .ac{stroke:var(--cob)}
 
 /* text selection: the site's cobalt, white text, readable on light and dark bands */
 ::selection{background:#3d63ff;color:#fff;text-shadow:none}
+
+/* ===================================================================== unslop polish (2026-12-02)
+   Signature: the three-ink stamps are the only uppercase on the site. Glows go, depth comes from neutral shadows.
+   The card keeps its pointer tilt; the guilloche background keeps turning. */
+/* labels in sentence case */
+.kick{font:500 14px/1 Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--soft)}
+.kick::before{background:var(--cob)}
+#bench .kick,.outro .kick{color:var(--night-soft)}
+.card-kind,.card-bot small,.feed-hd,.sorter-hd,.desk-sub,.printer .pr-name,.pr-name{text-transform:none;letter-spacing:0}
+.card-kind{font-size:12px}.card-bot small{font-size:10px}.feed-hd,.sorter-hd{font-size:12px}.desk-sub{font-size:11px}
+.invoice .t{letter-spacing:0;font-size:10px}
+.roll-hd b{letter-spacing:0;font-weight:600}
+/* quiet eyebrow: a line of text with the live dot, no pill */
+.eyebrow{padding:0;border:0;background:none;border-radius:0}
+.eyebrow i{animation:none}
+/* no decorative glows */
+.btn.pri{box-shadow:none}
+.prog{box-shadow:none}
+.intro::after,.outro::after,#bench::after{display:none}
+.pulse{display:none}
+.card{animation:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.08),0 40px 70px -30px rgba(0,0,0,.7),0 16px 30px -18px rgba(0,0,0,.6)}
+.sorter{background:#10131d}
+.desk-check{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.08),0 16px 28px -16px rgba(0,0,0,.7)}
+.desk-check[data-s=ok]{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 2px #38c98a}
+.desk-check[data-s=hold]{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 2px #f0a43a}
+.desk-check[data-s=bad]{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 2px #ff6b5e}
+.lamp,.lamp.ok,.lamp.hold,.lamp.bad{box-shadow:none}
+.chutes path.flow{filter:none}
+.belt{background:linear-gradient(90deg,transparent,rgba(142,166,255,.7),transparent) -60% 0/40% 100% no-repeat,rgba(255,255,255,.14)}
+/* "Try it": the chosen invoice is a surface step with a cobalt rule, icons in one line style */
+.trick[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);box-shadow:inset 2px 0 0 var(--cob)}
+.trick[aria-pressed=true] .d,.trick[aria-pressed=true] .pay{color:var(--soft);opacity:1}
+.thumb,.trick[aria-pressed=true] .thumb{width:40px;height:40px;border-radius:10px;background:none;border:1px solid var(--rule);color:var(--soft)}
+.trick[aria-pressed=true] .thumb{color:var(--ink)}
+.thumb .ti{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.trick{transition:background-color .2s ease-out}
+/* motion without bounce */
+.stamp.go{animation:stamp .3s cubic-bezier(.2,.8,.2,1) forwards}
+.cnt.pop{animation:none}
+.pile i{animation:land .3s cubic-bezier(.2,.8,.2,1)}
+/* section titles fade in; only the hero headline rises word by word */
+.js h2.split .w>span{transform:none;transition:none}
+.js h2.split{opacity:0;transform:translateY(12px);transition:opacity .7s ease-out,transform .7s cubic-bezier(.2,.8,.2,1)}
+.js h2.split.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js h2.split{opacity:1;transform:none;transition:none}}
+.paper .stamp.go{animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+.phone.in .ph-note{animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+/* the 20 squares the agent paid alone: #bench .grid160 i (grey) outranked .grid160 i.bad, so they never showed red */
+#bench .grid160 i.bad{background:var(--bad)}

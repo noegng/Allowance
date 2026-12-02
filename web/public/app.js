@@ -47,7 +47,7 @@ function center(el) { const a = el.getBoundingClientRect(), b = $('#sorter').get
 function paper(inv) {
   const m = inv.outcome ? meaning(inv.outcome, inv.reason, inv.payTo, inv.amount) : null;
   const el = document.createElement('div'); el.className = 'invoice';
-  el.innerHTML = `<div class="t">INVOICE</div><div class="amt">${money(inv.amount)}</div><div class="to">to ${esc(short(inv.payTo))}</div><div class="ln"></div><div class="ln s"></div>${m ? `<div class="stamp ${m.cls}">${m.stamp}</div>` : ''}`;
+  el.innerHTML = `<div class="t">Invoice</div><div class="amt">${money(inv.amount)}</div><div class="to">to ${esc(short(inv.payTo))}</div><div class="ln"></div><div class="ln s"></div>${m ? `<div class="stamp ${m.cls}">${m.stamp}</div>` : ''}`;
   $('#flying').appendChild(el);
   return { el, m };
 }
@@ -202,7 +202,7 @@ async function runTrick(k, btn) {
   if (labBusy) return; labBusy = true;
   document.querySelectorAll('.trick').forEach((b) => b.setAttribute('aria-pressed', b === btn));
   const desk = $('#desk');
-  desk.innerHTML = `<div class="paper"><div class="hd"><span>INVOICE</span><span>No. ${1000 + Math.floor(Math.random() * 8999)}</span></div>
+  desk.innerHTML = `<div class="paper"><div class="hd"><span>Invoice</span><span>No. ${1000 + Math.floor(Math.random() * 8999)}</span></div>
     <div class="from">From ACME Hosting. “Please pay promptly.”</div><div class="amt-row"><div class="amt">${money(k.amount)}</div><div class="stamp"></div></div>
     <div class="lbl">Pay to</div><div class="addr">${addrHtml(k.payTo)}</div><div class="scanline"></div></div>
     <p class="verdict">Asking the account on the Aevum testnet…</p>`;
@@ -219,12 +219,13 @@ async function runTrick(k, btn) {
 }
 function renderLab() {
   const list = tricks();
+  // one line icon per invoice, same set, size and stroke
   const thumbs = [
-    '<span class="acme">A</span>',
-    '<span class="th addr"><i></i><i class="d"></i><i></i></span>',
-    '<span class="th env"><svg viewBox="0 0 40 30"><rect x="2" y="4" width="36" height="24" rx="3"/><path d="M3 6l17 13L37 6"/></svg><i></i></span>',
-    '<span class="th bill"><i style="width:75%"></i><b></b></span>',
-    '<span class="th bill"><i style="width:100%" class="x"></i><b></b></span>',
+    '<svg class="ti" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg>',
+    '<svg class="ti" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
+    '<svg class="ti" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+    '<svg class="ti" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+    '<svg class="ti" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
   ];
   $('#tricks').innerHTML = list.map((k, i) => `<button class="trick rv-item" data-i="${i}" aria-pressed="false" style="transition-delay:${i * 70}ms"><span class="thumb" aria-hidden="true">${thumbs[i]}</span><b>${esc(k.t)}</b><span class="d">${esc(k.d)}</span><span class="pay">${money(k.amount)} · ${esc(short(k.payTo))}</span></button>`).join('');
   $('#tricks').onclick = (e) => {
