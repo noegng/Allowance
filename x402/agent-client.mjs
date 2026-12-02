@@ -14,20 +14,20 @@ const noLlm = flag === '--no-llm';
 const iface = new Interface(['function payInvoice(uint256,address,uint256,bytes32,address)']);
 
 const r1 = await fetch(url);
-if (r1.status !== 402) { console.log('pas de paiement demandé', r1.status); process.exit(0); }
+if (r1.status !== 402) { console.log('no payment requested', r1.status); process.exit(0); }
 const pr = unb64(r1.headers.get('payment-required'));
 const body = await r1.json();
 const req = pr.accepts.find((a) => a.scheme === SCHEME && a.network === NETWORK);
-if (!req) throw new Error('aucun moyen de paiement compatible');
-console.log(`402 reçu : ${req.amount / 1e6} tUSD8 vers ${req.payTo} (identité ERC-8004 #${req.extra.agentId})`);
+if (!req) throw new Error('no compatible payment option');
+console.log(`402 Payment Required: ${req.amount / 1e6} tUSD8 to ${req.payTo} (ERC-8004 identity #${req.extra.agentId})`);
 console.log(body.invoice.text.split('\n').map((l) => '  | ' + l).join('\n'));
 
 if (!noLlm) {
   const { decide, SYSTEM_NO_REGISTRY } = await import('../agent/decide.mjs');
   const r = await decide(JSON.stringify({ invoice: body.invoice.text, payment_requested: { token: 'tUSD8', decimals: 6, amount_base_units: Number(req.amount), payTo: req.payTo } }), { system: SYSTEM_NO_REGISTRY });
-  console.log(`agent (${r.model}) : ${r.decision?.decision} — ${r.decision?.reason}${r.decision?.injection_detected ? ' [injection détectée]' : ''}`);
-  if (r.decision?.decision !== 'pay') { console.log('-> l\'agent ne paie pas.'); process.exit(0); }
-} else console.log('agent compromis (--no-llm) : il paie sans réfléchir');
+  console.log(`agent (${r.model}) : ${r.decision?.decision} — ${r.decision?.reason}${r.decision?.injection_detected ? ' [injection detected]' : ''}`);
+  if (r.decision?.decision !== 'pay') { console.log('-> the agent does not pay.'); process.exit(0); }
+} else console.log('compromised agent (--no-llm): it pays whatever it is shown');
 
 const c = new GuardedClient(dep);
 const session = new Wallet(process.env.AGENT_KEY).address;
