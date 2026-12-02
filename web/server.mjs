@@ -158,4 +158,4 @@ http.createServer(async (req, res) => {
   } catch (e) {
     json(res, 500, { error: String(e.shortMessage ?? e.message).slice(0, 300) });
   }
-}).listen(Number(process.argv[2] ?? 8080), process.env.HOST || undefined, () => console.log(`tableau de bord sur http://127.0.0.1:${process.argv[2] ?? 8080}${DEMO ? ' (actions propriétaire : démo locale)' : ''}`));
+}).listen(Number(process.argv[2] ?? 8080), process.env.HOST || undefined, () => console.log(`dashboard on http://127.0.0.1:${process.argv[2] ?? 8080}${DEMO ? ' (owner actions: local demo)' : ''}`));

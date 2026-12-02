@@ -60,4 +60,4 @@ const server = http.createServer(async (req, res) => {
 });
 
 const port = Number(process.argv[2] ?? 4020);
-server.listen(port, () => console.log(`facilitateur x402 (guarded, ${NETWORK}) sur http://127.0.0.1:${port}`));
+server.listen(port, () => console.log(`x402 facilitator (guarded, ${NETWORK}) on http://127.0.0.1:${port}`));

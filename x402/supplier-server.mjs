@@ -67,4 +67,4 @@ const server = http.createServer(async (req, res) => {
     return pay402('invalid_payment', { message: String(e.message).slice(0, 200) });
   }
 });
-server.listen(port, () => console.log(`fournisseur x402 sur http://127.0.0.1:${port} (acme, lookalike, impostor) ; adresse ressemblante ${LOOKALIKE}`));
+server.listen(port, () => console.log(`x402 supplier on http://127.0.0.1:${port} (acme, lookalike, impostor); look-alike address ${LOOKALIKE}`));
