@@ -638,3 +638,6 @@ svg.ic-agent .ac{stroke:var(--cob)}
   .invoice{width:92px;padding:6px 8px}.invoice .amt{font-size:14px}
   .chutes path{stroke-width:1.2}
 }
+
+/* text selection: the site's cobalt, white text, readable on light and dark bands */
+::selection{background:#3d63ff;color:#fff;text-shadow:none}
