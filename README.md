@@ -32,7 +32,7 @@ Haiku 5.5) to **1 in 11** (Sonnet 5.5), mostly look-alike addresses and unknown 
 One command creates your keys and your own account: no Foundry, no config file, no key in your project.
 
 ```bash
-git clone https://github.com/noegng/allowance && cd allowance && npm install && npm link   # adds the `allowance` command
+git clone https://github.com/noegng/Allowance && cd Allowance && npm install && npm link   # adds the `allowance` command
 allowance init --per 0.10 --daily 0.50 --total 1 --supplier 0
 ```
 
