@@ -143,6 +143,7 @@ const SCENES = {
 let liveQ = [];
 async function liveLoop(my) {
   liveOn = true;
+  const mode = $('#sorterMode'); if (mode) { mode.textContent = 'Live'; mode.classList.add('live'); }
   while (my === run) {
     if (!liveQ.length) liveQ = EV.filter((e) => e.name === 'InvoiceDecision').slice(0, 8).reverse();
     if (!liveQ.length) { $('#caption').textContent = 'No decision recorded yet.'; return; }
@@ -402,6 +403,7 @@ function guilloche() {
 }
 function wireHero() {
   $('#guil').innerHTML = guilloche();
+  const g2 = $('#guil2'); if (g2) g2.innerHTML = guilloche();
   const hero = $('.hero'), h1 = $('.intro h1'); requestAnimationFrame(() => { hero.classList.add('in'); h1.classList.add('in'); });
   // the card leans toward the pointer; the three answers move at their own depth
   const scene = $('#scene'), intro = $('.intro');
