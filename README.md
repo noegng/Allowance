@@ -6,6 +6,11 @@ within limits you set, and asks you about anything that looks wrong.
 
 **Live:** https://allowance.46-62-214-3.sslip.io/ · try to fool it yourself, no wallet needed.
 
+**For the judges, in 3 minutes:** open the live page → **Try it**: pick *A look-alike address*, the real account
+answers *held* → **The test**: 20 of 160 trapped invoices paid by the agent alone, 0 with Allowance → **Two keys**:
+the [stolen-key transaction](https://explorer-test.qday.info/tx/0xbb7cc742d747e7c516e92c14367057618227fe9fbddcfc12fe5e84a986dfae0b)
+reverted on chain → **Statement**: every decision links to its transaction.
+
 ![Allowance](web/screenshot.png)
 
 Built for the **Aevum Builder Challenge #1** (QDay × DoraHacks), live on the Aevum testnet (chain 44005). Testnet only: tUSD8 has no value.
@@ -81,6 +86,38 @@ Contracts (sources verified on the explorer) and every transaction: [`docs/DETAI
 
 No legitimate payment proposed by the agent was blocked. Full bench, including Opus and agents given the registry:
 [`agent/bench/RESULTS.md`](agent/bench/RESULTS.md).
+
+## Who it's for
+
+- **Teams that let an agent pay suppliers or API bills**: hosting, SaaS, data, freelancers. They want the agent to pay
+  the routine invoices on its own and to be asked about the rest.
+- **Builders of agent products** (accounts-payable and email assistants, agent frameworks) who need a wallet they can
+  hand to an agent without handing over the money. They plug in through MCP, x402 or the SDK.
+- **Suppliers**, who register the addresses they are paid on once, under their ERC-8004 identity, and stop losing
+  payments to look-alike addresses.
+
+## Business model
+
+Planned, not live on the testnet:
+
+- **A small fee per verified payment**, taken in stablecoin by the paymaster that already collects the gas. Checking an
+  invoice (`allowance_check`, the `/verify` step) stays free.
+- **Free supplier registration**: every registered supplier makes every account safer, so the directory should grow
+  without a sales effort.
+- **A paid tier for teams**: several approvers, audit export, alerts.
+
+Distribution: the MCP server (one command adds it to Claude Code or any MCP client), suppliers that already speak x402,
+and the QDay mainnet builders programme.
+
+## Roadmap
+
+- **Done, on the Aevum testnet:** the guarded ERC-4337 account, on-chain Verification of Payee over ERC-8004, x402
+  payments with gas in tUSD8, ML-DSA-65 owner signatures verified on chain, the `allowance` CLI, the MCP server, the
+  160-invoice bench.
+- **Next:** QDay's native post-quantum signatures, when they reach the testnet, in place of our Solidity verifier
+  (about 1.8M gas per owner change today); `CLOSE_MATCH` on the supplier's name, not only its address; a price oracle
+  for the paymaster; self-service supplier onboarding; approve from a phone notification.
+- **Before mainnet:** an external audit of the account and the verifier, then mainnet with the QDay builders programme.
 
 ## More
 

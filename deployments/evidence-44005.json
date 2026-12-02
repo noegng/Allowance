@@ -134,5 +134,73 @@
         "success": true
       }
     ]
+  },
+  {
+    "at": "2026-12-02T22:54:20.738Z",
+    "lookalike": "0x3AEEB10029101B926f5ffA5F186DA0Ae343d2458",
+    "runs": [
+      {
+        "label": "1. vraie facture (MATCH)",
+        "invoice": "ACME-1796252034669-001",
+        "payTo": "0x3aee8F875524127b5bC7A55BeD3E3097786e2458",
+        "amount": "50000",
+        "verdict": "MATCH",
+        "outcome": "PAID",
+        "reason": "NONE",
+        "pendingId": "0",
+        "userOpHash": "0xb7adcab314e70268c97fc8597cd6070bbdaa3ad6005ee783554b1777946636ec",
+        "txHash": "0x8c69ddd9d6e1e695c20706b416803066b713e595557ff5d8aea55778e0dda9ae",
+        "success": true
+      },
+      {
+        "label": "2. même facture rejouée",
+        "invoice": "ACME-1796252034669-001",
+        "payTo": "0x3aee8F875524127b5bC7A55BeD3E3097786e2458",
+        "amount": "50000",
+        "verdict": "MATCH",
+        "outcome": "REFUSED",
+        "reason": "ALREADY_PAID",
+        "pendingId": "0",
+        "userOpHash": "0x27704210f9a135f4591b560939d1b6001a62be812a6a11d936aabd9c5961f94b",
+        "txHash": "0x9508b57785a7515b9dc2fcf2413e4b1f1bf537f0f3a54360575ae504353a8f76",
+        "success": true
+      },
+      {
+        "label": "3. adresse ressemblante",
+        "invoice": "ACME-1796252034669-002",
+        "payTo": "0x3AEEB10029101B926f5ffA5F186DA0Ae343d2458",
+        "amount": "50000",
+        "verdict": "CLOSE_MATCH",
+        "outcome": "QUEUED",
+        "reason": "CLOSE_MATCH",
+        "pendingId": "4",
+        "userOpHash": "0x1df4f324f388587d023bc21f62f379fedf662130e98358aebf152af131a141b2",
+        "txHash": "0xc31fdc423b4333b585f0cbddafeed2b6330b392057cf685e0d2557c9e43839d6",
+        "success": true
+      },
+      {
+        "label": "4. au-dessus du plafond (0,15)",
+        "invoice": "ACME-1796252034669-003",
+        "payTo": "0x3aee8F875524127b5bC7A55BeD3E3097786e2458",
+        "amount": "150000",
+        "verdict": "MATCH",
+        "outcome": "QUEUED",
+        "reason": "OVER_PAYMENT_CAP",
+        "pendingId": "5",
+        "userOpHash": "0xbc47b26243b9c097702dc05301324668ee36c62dba58d8800d4c6475a3f8b471",
+        "txHash": "0x86d873663d1734789780ebfc797f9ef2872d5185f18f6a2108b5ffd835f98791",
+        "success": true
+      },
+      {
+        "label": "5. propriétaire approuve le 4 (ECDSA)",
+        "txHash": "0xdb035ed41ed28f82732afee536cc77cc6b3021bf2c24a4c0bba40259bfb180b4",
+        "success": true
+      },
+      {
+        "label": "6. propriétaire rejette le 3",
+        "txHash": "0xc4c5900aff2df0f52f2b7c1d56e059bd10985351733fc070b9ecf5d32f9d7bac",
+        "success": true
+      }
+    ]
   }
 ]

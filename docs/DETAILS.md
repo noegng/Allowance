@@ -174,6 +174,19 @@ leaves without a human; a `CLOSE_MATCH` cannot be approved with ECDSA alone; no 
 - `eth_getLogs` is capped at 1,000 blocks; `eth_estimateGas` takes no state override.
 - tUSD8 is a Circle FiatToken v2.2 (EIP-2612, EIP-3009 with ERC-1271 signatures).
 
+## Security and reliability
+
+| What the judging grid asks | Where it is |
+|---|---|
+| Least privilege, scoped session keys | The agent's session key can only call `payInvoice`; every owner action is refused for it in `validateUserOp` (`contracts/src/GuardedAccount.sol`) |
+| Session expiry | Each session has a `validUntil`, enforced by the EntryPoint through the validation data; `allowance init` opens it for 30 days |
+| Spending caps against a compromised key | Caps per invoice, per day and in total, checked in the account before any transfer; each invoice id is paid once (`ALREADY_PAID`) |
+| Prompt injection, fake invoices | The account does not read the invoice text: whatever the agent was told, a payee that is not declared is `NO_MATCH` and refused, a look-alike is `CLOSE_MATCH` and held |
+| Review and approval | Held payments wait in the account; the owner approves or rejects them (`allowance approve`, `reject`); approving a look-alike also needs the ML-DSA-65 key |
+| Instant revocation | `revokeSession` needs the owner's ECDSA key only (lowering privileges stays cheap); three suspicious requests suspend the session on their own |
+| Audit trail | Every decision is an `InvoiceDecision` event with its reason; the live page's statement links each one to its transaction |
+| Async confirmations, retries | The SDK waits for the bundler's receipt (polled every 2 s); the x402 supplier answers `202` when a payment is held, with the pending id; x402 requirements carry `maxTimeoutSeconds` (300 s) |
+
 ## Limitations
 
 - Testnet prototype, not audited. The ML-DSA verifier is experimental third-party code.
