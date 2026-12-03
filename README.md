@@ -1,8 +1,9 @@
 # Allowance
 
 **Give your AI agent an allowance, not your wallet.**
-Your agent pays invoices in stablecoin. It can be fooled; the account cannot: it only pays suppliers you approved,
-within limits you set, and asks you about anything that looks wrong.
+Teams now let AI agents pay supplier and API invoices in stablecoin, and one fake invoice can fool an agent. Allowance
+is the account the agent pays from: it only pays suppliers you approved, within limits you set, and asks you about
+anything that looks wrong. The agent can be fooled; the account cannot.
 
 **Live:** https://allowance-tau.vercel.app/ · try to fool it yourself, no wallet needed.
 
@@ -89,12 +90,25 @@ No legitimate payment proposed by the agent was blocked. Full bench, including O
 
 ## Who it's for
 
+**For example:** a small SaaS team whose AI assistant reads the billing inbox and pays the hosting, data and API
+invoices. Today it either does that from a hot wallet (one convincing
+"our bank details changed" email and the money is gone, with no chargeback) or a human re-checks every payment, which
+defeats the point. With Allowance the routine invoices go through on their own, and only the odd one waits for a tap.
+
 - **Teams that let an agent pay suppliers or API bills**: hosting, SaaS, data, freelancers. They want the agent to pay
   the routine invoices on its own and to be asked about the rest.
 - **Builders of agent products** (accounts-payable and email assistants, agent frameworks) who need a wallet they can
   hand to an agent without handing over the money. They plug in through MCP, x402 or the SDK.
 - **Suppliers**, who register the addresses they are paid on once, under their ERC-8004 identity, and stop losing
   payments to look-alike addresses.
+
+## Early feedback
+
+We are asking developers who already run agents that pay to try the CLI or the MCP server on the testnet (about five
+minutes) and tell us in one sentence what they would need to use it. Their answers will be quoted here, unedited.
+
+<!-- EARLY_FEEDBACK: add quotes here as they come in: "…" (name or handle, what their agent pays). Never invent one. -->
+- *Waiting for the first answers.*
 
 ## Business model
 
