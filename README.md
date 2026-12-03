@@ -6,6 +6,7 @@ is the account the agent pays from: it only pays suppliers you approved, within 
 anything that looks wrong. The agent can be fooled; the account cannot.
 
 **Live:** https://allowance-tau.vercel.app/ · try to fool it yourself, no wallet needed.
+**Demo video (2 min):** https://youtu.be/5QyvzD4oKSg
 
 **For the judges, in 3 minutes:** open the live page → **Try it**: pick *A look-alike address*, the real account
 answers *held* → **The test**: 20 of 160 trapped invoices paid by the agent alone, 0 with Allowance → **Two keys**:
