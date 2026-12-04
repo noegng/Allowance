@@ -4,9 +4,11 @@
 // Les actions du propriétaire ne sont actives qu'en démo locale : OWNER_DEMO=1 + clés hors repo (KEYS_DIR).
 //   node server.mjs [port=8080]
 import http from 'node:http';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { createScanner } from './scanner.mjs';
 import { Contract, Interface, JsonRpcProvider, Wallet, formatUnits, getAddress, keccak256, toUtf8Bytes } from 'ethers';
 
 const ROOT = new URL('../', import.meta.url);
@@ -40,34 +42,33 @@ const erc20 = new Contract(dep.tUSD8, ['function balanceOf(address) view returns
 const pm = new Contract(dep.paymaster, ['function credit(address) view returns (uint256)'], provider);
 const usd = (x) => Number(formatUnits(x, 6));
 
-// --- events, scanned in 1000-block pages (Aevum caps eth_getLogs), cached
-let scanned = dep.deployBlock - 1;
-const events = [];
-const blockTime = new Map();
-async function scan() {
-  const head = await provider.getBlockNumber();
-  while (scanned < head) {
-    const to = Math.min(scanned + 1000, head);
-    const logs = await provider.getLogs({ address: dep.guardedAccount, fromBlock: scanned + 1, toBlock: to });
-    for (const l of logs) {
-      const p = iface.parseLog(l);
-      if (!p) continue;
-      const e = { name: p.name, block: l.blockNumber, tx: l.transactionHash };
-      const a = p.args;
-      if (p.name === 'InvoiceDecision') Object.assign(e, { agentId: a.agentId.toString(), payTo: a.payTo, amount: usd(a.amount), verdict: VERDICT[a.verdict], outcome: OUTCOME[a.outcome], reason: REASON[a.reason], session: a.session, pendingId: a.pendingId.toString() });
-      if (p.name === 'SessionStrike') Object.assign(e, { session: a.session, strikes: Number(a.strikes), suspended: a.suspended });
-      if (p.name === 'SessionRevoked') Object.assign(e, { session: a.session });
-      if (p.name === 'PendingResolved') Object.assign(e, { id: a.id.toString(), approved: a.approved, pq: a.pqAuthorised });
-      if (p.name === 'PQAuthorised') Object.assign(e, { nonce: a.nonce.toString(), op: PQOP[a.op] });
-      events.push(e);
-    }
-    scanned = to;
-  }
-  for (const e of events.slice(-60)) {
-    if (!blockTime.has(e.block)) blockTime.set(e.block, (await provider.getBlock(e.block)).timestamp);
-    e.time = blockTime.get(e.block);
-  }
+// --- events: background scanner (web/scanner.mjs), progress cached on disk so a restart does not rescan
+const CACHE = process.env.EVENTS_CACHE || new URL('.cache/events.json', import.meta.url).pathname;
+function decodeEvent(l) {
+  const p = iface.parseLog(l);
+  if (!p) return null;
+  const e = { name: p.name };
+  const a = p.args;
+  if (p.name === 'InvoiceDecision') Object.assign(e, { agentId: a.agentId.toString(), payTo: a.payTo, amount: usd(a.amount), verdict: VERDICT[a.verdict], outcome: OUTCOME[a.outcome], reason: REASON[a.reason], session: a.session, pendingId: a.pendingId.toString() });
+  if (p.name === 'SessionStrike') Object.assign(e, { session: a.session, strikes: Number(a.strikes), suspended: a.suspended });
+  if (p.name === 'SessionRevoked') Object.assign(e, { session: a.session });
+  if (p.name === 'PendingResolved') Object.assign(e, { id: a.id.toString(), approved: a.approved, pq: a.pqAuthorised });
+  if (p.name === 'PQAuthorised') Object.assign(e, { nonce: a.nonce.toString(), op: PQOP[a.op] });
+  return e;
 }
+const scanner = createScanner({
+  key: `${dep.chainId}:${dep.guardedAccount}:${dep.deployBlock}`,
+  fromBlock: dep.deployBlock,
+  getHead: () => provider.getBlockNumber(),
+  getLogs: (fromBlock, toBlock) => provider.getLogs({ address: dep.guardedAccount, fromBlock, toBlock }),
+  getBlockTime: async (b) => (await provider.getBlock(b)).timestamp,
+  decode: decodeEvent,
+  load: () => (existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, 'utf8')) : null),
+  save: (d) => { mkdirSync(dirname(CACHE), { recursive: true }); writeFileSync(CACHE + '.tmp', JSON.stringify(d)); renameSync(CACHE + '.tmp', CACHE); },
+});
+const tick = () => scanner.refresh().catch((e) => console.error('event scan:', e.shortMessage ?? e.message));
+tick();
+setInterval(tick, 10_000).unref();
 
 async function state() {
   const [owner, pqKeyHash, pqNonce, policy, spentTotal, spentToday, day, bal, credit, sess] = await Promise.all([
@@ -138,7 +139,7 @@ http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/api/state') return json(res, 200, { ...(await state()), ownerDemo: !!DEMO });
-    if (url.pathname === '/api/events') { await scan(); return json(res, 200, events.slice(-60).reverse()); }
+    if (url.pathname === '/api/events') { res.setHeader('x-events-scanned', String(scanner.status().scanned)); return json(res, 200, scanner.recent()); }
     if (url.pathname === '/api/pending') return json(res, 200, await pendingList());
     if (url.pathname === '/api/bench') return json(res, 200, bench());
     if (url.pathname === '/api/check' && req.method === 'POST') {

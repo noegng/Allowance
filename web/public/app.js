@@ -433,7 +433,8 @@ wireHero();
 
 // ------------------------------------------------------------------ boot + live refresh
 async function refresh(first) {
-  const [st, ev, pe] = await Promise.all([get('/api/state'), get('/api/events'), get('/api/pending')]);
+  // events are optional: the page renders from state + pending even if the event feed is down
+  const [st, ev, pe] = await Promise.all([get('/api/state'), get('/api/events').then((x) => (Array.isArray(x) ? x : EV)).catch(() => EV), get('/api/pending')]);
   const before = EV.find((e) => e.name === 'InvoiceDecision');
   S = st; EV = ev; PEND = pe;
   const now = EV.find((e) => e.name === 'InvoiceDecision');

@@ -16,7 +16,7 @@
     "deployments/44005.json"
   ],
   "scripts": {
-    "test": "node --test cli/test/*.test.mjs"
+    "test": "node --test cli/test/*.test.mjs web/test/*.test.mjs"
   },
   "engines": {
     "node": ">=20"
