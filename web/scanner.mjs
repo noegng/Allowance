@@ -14,6 +14,8 @@ export function createScanner({
   }
   const seen = new Set(events.map(id));
   let inFlight = null;
+  let dirty = false;
+  let saveFailed = false;
 
   function refresh() {
     if (!inFlight) inFlight = run().finally(() => { inFlight = null; });
@@ -38,6 +40,7 @@ export function createScanner({
             events.push(e);
           }
           scanned = pages[i][1];
+          dirty = true;
         }
         persist();
       }
@@ -48,11 +51,15 @@ export function createScanner({
   }
 
   async function addTimes() {
-    for (const e of events.slice(-keep)) if (e.time == null) e.time = await getBlockTime(e.block);
+    for (const e of events.slice(-keep)) if (e.time == null) { e.time = await getBlockTime(e.block); dirty = true; }
   }
 
   function persist() {
-    try { save({ key, scanned, events }); } catch (err) { console.error('event cache not saved:', err.message); }
+    if (!dirty) return;
+    try { save({ key, scanned, events }); dirty = false; saveFailed = false; } catch (err) {
+      if (!saveFailed) console.error('event cache not saved (progress kept in memory only):', err.message);
+      saveFailed = true;
+    }
   }
 
   return {

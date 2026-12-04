@@ -105,3 +105,31 @@ test('undecodable logs are skipped', async () => {
   await sc.refresh();
   assert.deepEqual(sc.recent().map((e) => e.block), [2]);
 });
+
+test('progress is saved only when something changed', async () => {
+  const store = memStore();
+  const c = fakeChain({ head: 2000, logBlocks: [5] });
+  const sc = createScanner({ fromBlock: 1, pageSize: 1000, ...c, decode, ...store });
+  await sc.refresh();
+  const after = store.s.saves;
+  await sc.refresh();
+  await sc.refresh();
+  assert.equal(store.s.saves, after, 'no new blocks: no write');
+  c.head = 2100;
+  await sc.refresh();
+  assert.equal(store.s.saves, after + 1);
+});
+
+test('a failing save is reported once, not on every refresh', async () => {
+  const errors = [];
+  const orig = console.error; console.error = (...a) => errors.push(a.join(' '));
+  try {
+    const c = fakeChain({ head: 1000, logBlocks: [] });
+    const sc = createScanner({ fromBlock: 1, pageSize: 100, ...c, decode, save: () => { throw new Error('EROFS'); } });
+    await sc.refresh();
+    c.head = 2000;
+    await sc.refresh();
+  } finally { console.error = orig; }
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /EROFS/);
+});
