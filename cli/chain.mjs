@@ -28,6 +28,15 @@ const LEGACY = { type: 0 }; // Aevum : transactions legacy, comme pq/owner-op.mj
 
 export const depFor = (account) => ({ ...DEP, guardedAccount: account });
 
+// The bundler refuses a UserOp whose session key the account no longer accepts (-32507, before any transaction).
+export function explainPayError(e) {
+  const inner = e?.error ?? e?.info?.error;
+  if (inner?.code === -32507 || /Invalid account signature/i.test(inner?.message ?? '')) {
+    return new Error("the agent's session is not active (revoked, suspended or expired): the bundler refused the payment, nothing was sent. Only the owner can open a new session.");
+  }
+  return e;
+}
+
 export function aevum(dep = DEP) {
   const provider = new JsonRpcProvider(dep.rpc, dep.chainId);
   const signer = (pk) => new Wallet(pk, provider);
@@ -75,7 +84,7 @@ export function aevum(dep = DEP) {
     },
 
     check: (st, q) => new GuardedClient(depFor(st.account)).check(q),
-    pay: (st, keys, q) => new GuardedClient(depFor(st.account)).payInvoice({ ...q, sessionKey: keys.agent.privateKey }),
+    pay: (st, keys, q) => new GuardedClient(depFor(st.account)).payInvoice({ ...q, sessionKey: keys.agent.privateKey }).catch((e) => { throw explainPayError(e); }),
 
     async resolve(st, keys, id, approve) {
       const a = new Contract(st.account, ACCT, signer(keys.owner.privateKey));
