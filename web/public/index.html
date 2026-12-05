@@ -22,13 +22,17 @@
   <nav class="chap" aria-label="Chapters"><a href="#story">The story</a><a href="#lab">Try it</a><a href="#limits">Your rules</a><a href="#bench">The test</a><a href="#keys">Two keys</a><a href="#statement">Statement</a></nav>
   <p class="status" id="live">Connecting to the Aevum testnet…</p>
 </div><i class="prog" aria-hidden="true"></i></header>
+<aside class="offline" id="offline" role="status" hidden><div class="offline-in">
+  <p><b>Example data.</b> The Aevum testnet is slow to answer, so this page shows the account as recorded on <span id="snapWhen">5 Dec</span>. It reconnects in the background and switches to live data on its own.</p>
+  <a class="btn" id="snapReceipt" target="_blank" rel="noopener">Open a verdict already recorded on chain</a>
+</div></aside>
 
 <section class="band intro" id="top"><div class="hero">
   <div class="hero-copy">
     <p class="eyebrow"><i></i><span>A smart account for AI agents<span class="lv-b">, live on the Aevum testnet</span></span></p>
     <h1 class="split">Give your AI agent an allowance, not your wallet</h1>
     <p class="lede">AI agents now pay invoices on their own, and one fake invoice can fool them. Allowance is the account they pay from: it only pays suppliers you approved, within limits you set, and asks you about anything that looks wrong.</p>
-    <div class="cta"><a class="btn pri" href="#story">Follow one invoice <span aria-hidden="true">↓</span></a><a class="btn" href="#lab">Try to fool it</a></div>
+    <div class="cta"><a class="btn pri" href="#lab">Try to fool it</a><a class="btn" href="#story">Follow one invoice <span aria-hidden="true">↓</span></a></div>
   </div>
   <div class="scene" id="scene" aria-hidden="true">
     <div class="card3d"><div class="card" id="card">
@@ -109,6 +113,7 @@
       <button class="btn" type="button" id="trial-lookalike">Use look-alike address</button>
     </div>
     <p id="trial-status" role="status">Checking testnet submission availability…</p>
+    <a class="exc-link" id="trial-exc" href="#exception" hidden>What if ACME really changed its address? →</a>
     <a class="btn" id="trial-receipt" target="_blank" rel="noopener" hidden>Open transaction in explorer</a>
   </form>
 </section>

@@ -714,3 +714,14 @@ svg.ic-agent .ac{stroke:var(--cob)}
 .exc-note{margin-top:28px;font-size:15px;color:var(--soft);padding-right:max(0px,calc(100% - 90ch))}
 .exc-note b{color:var(--ink)}
 @media (max-width:860px){.exc{grid-template-columns:minmax(0,1fr)}}
+
+/* example data while the testnet is slow */
+.offline{background:color-mix(in srgb,var(--hold) 14%,var(--bg));color:var(--ink);border-bottom:1px solid color-mix(in srgb,var(--hold) 40%,transparent);padding:12px max(5vw,16px)}
+.offline[hidden]{display:none}
+.offline-in{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.offline p{margin:0;font-size:15px;max-width:70ch}
+.offline .btn{flex:none;min-height:40px;color:var(--ink);border-color:color-mix(in srgb,var(--ink) 25%,transparent);background:transparent}
+.offline .btn:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+html.example .status::before{background:var(--hold)}
+.exc-link{display:inline-block;margin-top:12px;font-weight:600}
+.exc-link[hidden]{display:none}

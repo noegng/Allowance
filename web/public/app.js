@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, RM ? 0 : ms));
-const get = (u) => fetch(u).then((r) => r.json());
+const get = (u, ms = 12000) => fetch(u, { signal: AbortSignal.timeout(ms) }).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (x) => '$' + (Math.round(x * 100) / 100).toFixed(2);
 const exact = (x) => '$' + (Math.round(x * 1000) % 10 ? (Math.round(x * 1000) / 1000).toFixed(3) : (Math.round(x * 100) / 100).toFixed(2));
@@ -12,6 +12,11 @@ const when = (t) => { if (!t) return ''; const d = new Date(t * 1000); return `$
 const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '');
 
 let S = null, EV = [], PEND = [];
+// LIVE: data comes from the account right now. Otherwise the page shows SNAP, a recorded example, and keeps reconnecting.
+let LIVE = false, SNAP = null;
+const loadSnap = () => (SNAP ? Promise.resolve(SNAP) : get('snapshot.json', 8000).then((x) => (SNAP = x)));
+const EXC_LINK = '<a class="exc-link" href="#exception">What if ACME really changed its address? →</a>';
+const showsExc = (reason) => reason === 'NO_MATCH' || reason === 'CLOSE_MATCH';
 const ex = (p) => `${S.dep.explorer}/${p}`;
 const isSupplier = (a) => S && a && a.toLowerCase() === S.dep.supplier.toLowerCase();
 const looksLike = (a) => S && a && !isSupplier(a) && a.slice(0, 6).toLowerCase() === S.dep.supplier.slice(0, 6).toLowerCase() && a.slice(-4).toLowerCase() === S.dep.supplier.slice(-4).toLowerCase();
@@ -34,6 +39,8 @@ function meaning(outcome, reason, payTo, amount) {
 
 // ------------------------------------------------------------------ status + toast
 function setLive() {
+  document.documentElement.classList.toggle('example', !LIVE);
+  if (!LIVE) { $('#live').innerHTML = 'Example data<span class="lv-b">, reconnecting to the Aevum testnet…</span>'; return; }
   const last = EV.find((e) => e.name === 'InvoiceDecision');
   $('#live').innerHTML = `Live on the Aevum testnet<span class="lv-b">${last ? `, last decision ${when(last.time)} UTC` : ''}</span>`;
 }
@@ -143,7 +150,7 @@ const SCENES = {
 let liveQ = [];
 async function liveLoop(my) {
   liveOn = true;
-  const mode = $('#sorterMode'); if (mode) { mode.textContent = 'Live'; mode.classList.add('live'); }
+  const mode = $('#sorterMode'); if (mode) { mode.textContent = LIVE ? 'Live' : 'Recorded'; mode.classList.toggle('live', LIVE); }
   while (my === run) {
     if (!liveQ.length) liveQ = EV.filter((e) => e.name === 'InvoiceDecision').slice(0, 8).reverse();
     if (!liveQ.length) { $('#caption').textContent = 'No decision recorded yet.'; return; }
@@ -206,15 +213,20 @@ async function runTrick(k, btn) {
     <div class="from">From ACME Hosting. “Please pay promptly.”</div><div class="amt-row"><div class="amt">${money(k.amount)}</div><div class="stamp"></div></div>
     <div class="lbl">Pay to</div><div class="addr">${addrHtml(k.payTo)}</div><div class="scanline"></div></div>
     <p class="verdict">Asking the account on the Aevum testnet…</p>`;
-  const t0 = Date.now(); let r;
-  try { r = await fetch('/api/check', { method: 'POST', body: JSON.stringify({ agentId: '0', payTo: k.payTo, amount: String(k.amount), invoiceId: 'LAB-' + Date.now() }) }).then((x) => x.json()); }
+  const t0 = Date.now(); let r, recorded = false;
+  try { r = await fetch('/api/check', { method: 'POST', signal: AbortSignal.timeout(LIVE ? 12000 : 5000), body: JSON.stringify({ agentId: '0', payTo: k.payTo, amount: String(k.amount), invoiceId: 'LAB-' + Date.now() }) }).then((x) => x.json()); }
   catch (e) { r = { error: 'no answer' }; }
+  if (r.error) {
+    const snap = await loadSnap().catch(() => null), rec = snap && snap.checks[`${k.payTo.toLowerCase()}|${k.amount}`];
+    if (rec) { r = rec; recorded = true; }
+  }
   await sleep(Math.max(0, 1200 - (Date.now() - t0)));
   const pp = desk.querySelector('.paper'); pp.querySelector('.scanline').remove();
   if (r.error) { desk.querySelector('.verdict').textContent = 'The testnet did not answer. Try again in a moment.'; labBusy = false; return; }
   const m = meaning(r.outcome, r.reason, k.payTo, k.amount), st = pp.querySelector('.stamp');
   st.className = `stamp ${m.cls}`; st.textContent = m.stamp; void st.offsetWidth; st.classList.add('go');
-  desk.querySelector('.verdict').innerHTML = `<span class="big ${m.cls}">${esc(m.head)}</span>${esc(m.why)}<span class="fine" style="display:block">Answered by the account itself, just now. Nothing was paid.</span>`;
+  const src = recorded ? `Recorded answer: the account gave this verdict on ${when(SNAP.recordedAt)} UTC. The testnet is slow right now, so it was not asked again.` : 'Answered by the account itself, just now. Nothing was paid.';
+  desk.querySelector('.verdict').innerHTML = `<span class="big ${m.cls}">${esc(m.head)}</span>${esc(m.why)}<span class="fine" style="display:block">${esc(src)}</span>${showsExc(r.reason) ? EXC_LINK : ''}`;
   labBusy = false;
 }
 function renderLab() {
@@ -237,19 +249,30 @@ function renderLab() {
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); setTimeout(() => { if (!document.querySelector('.trick[aria-pressed="true"]')) runTrick(list[1], document.querySelector('.trick[data-i="1"]')); }, 600); } }, { threshold: .5 }).observe($('#desk'));
 }
 
+let checkTrial = async () => {};
 async function wireTrial() {
   const form = $('#judge-trial'), status = $('#trial-status'), receipt = $('#trial-receipt');
   const submit = form.querySelector('[type=submit]');
   form.elements.invoice.value = 'INV-' + crypto.randomUUID().slice(0, 8);
   form.elements.payTo.value = S.dep.supplier;
   $('#trial-lookalike').onclick = () => { form.elements.payTo.value = lookAlike(); };
-  const enabled = await get('/api/trial').then((r) => r.enabled).catch(() => false);
-  status.textContent = enabled ? '' : 'Sponsored transactions are currently unavailable. You can still preview an example above.';
-  submit.disabled = !enabled;
+  const exc = $('#trial-exc');
+  checkTrial = async () => {
+    if (!LIVE) {
+      submit.disabled = true;
+      const rc = SNAP && SNAP.receipt;
+      status.innerHTML = `Waiting for the Aevum testnet: the form turns on as soon as it answers.${rc ? ` Meanwhile, open a <a href="${ex('tx/' + rc.tx)}" target="_blank" rel="noopener">verdict already recorded with this form</a> (${esc(rc.what)}).` : ''}`;
+      return;
+    }
+    const enabled = await get('/api/trial').then((r) => r.enabled).catch(() => false);
+    status.textContent = enabled ? '' : 'Sponsored transactions are currently unavailable. You can still preview an example above.';
+    submit.disabled = !enabled;
+  };
+  await checkTrial();
   form.onsubmit = async (e) => {
     e.preventDefault();
     submit.disabled = true;
-    receipt.hidden = true;
+    receipt.hidden = true; exc.hidden = true;
     status.textContent = 'Submitting to Aevum…';
     const invoice = Object.fromEntries(new FormData(form));
     let hash;
@@ -272,6 +295,7 @@ async function wireTrial() {
         const label = { PAID: 'Would pay', QUEUED: 'Would hold for approval', REFUSED: 'Would refuse' };
         const detail = meaning(verdict.outcome, verdict.reason, invoice.payTo, Number(invoice.amount)).why;
         status.textContent = `${label[verdict.outcome]}. ${detail}`;
+        exc.hidden = !showsExc(verdict.reason);
         return;
       }
       status.textContent = 'Confirmation is taking longer than usual. Follow the transaction in the explorer.';
@@ -478,22 +502,53 @@ document.querySelectorAll('.split').forEach(split);
 wireHero();
 
 // ------------------------------------------------------------------ boot + live refresh
-async function refresh(first) {
+// A judge opens the link once: if the testnet is slow, show the recorded example at once and keep reconnecting.
+const LIVE_WAIT = 4000;
+async function fetchLive() {
   // events are optional: the page renders from state + pending even if the event feed is down
   const [st, ev, pe] = await Promise.all([get('/api/state'), get('/api/events').then((x) => (Array.isArray(x) ? x : EV)).catch(() => EV), get('/api/pending')]);
+  return { st, ev, pe };
+}
+function apply({ st, ev, pe }, announce) {
   const before = EV.find((e) => e.name === 'InvoiceDecision');
   S = st; EV = ev; PEND = pe;
   const now = EV.find((e) => e.name === 'InvoiceDecision');
-  if (!first && now && (!before || now.tx !== before.tx)) { const m = meaning(now.outcome, now.reason, now.payTo, now.amount); toast(`New decision on chain: ${esc(m.head)}`); if (liveOn) liveQ.unshift(now); }
+  if (announce && now && (!before || now.tx !== before.tx)) { const m = meaning(now.outcome, now.reason, now.payTo, now.amount); toast(`New decision on chain: ${esc(m.head)}`); if (liveOn) liveQ.unshift(now); }
   setLive(); renderLimits(); renderSlips(); renderStatement(); watchReveal();
 }
-try {
-  await refresh(true);
+async function refresh() { apply(await fetchLive(), true); }
+function start() {
   fillCards(); renderLab(); wireTrial(); renderContracts(); wireStory(); wireKeys(); watchReveal();
-  get('/api/bench').then((rows) => { B = benchData(rows); wireBench(); });
-  setInterval(() => refresh(false).catch(() => {}), 15000);
-} catch (e) {
-  $('#live').textContent = 'The testnet is not answering right now';
-  document.querySelectorAll('.rv,.rv-item,.split').forEach((x) => x.classList.add('in'));
-  console.error(e);
+  (LIVE ? get('/api/bench').catch(() => loadSnap().then((x) => x.bench)) : loadSnap().then((x) => x.bench)).then((rows) => { B = benchData(rows); wireBench(); }).catch(() => {});
+}
+function goLive(data) {
+  LIVE = true; $('#offline').hidden = true; apply(data, false); checkTrial();
+  const mode = $('#sorterMode'); if (mode && liveOn) { mode.textContent = 'Live'; mode.classList.add('live'); }
+  toast('Connected to the Aevum testnet: live data.');
+  setInterval(() => refresh().catch(() => {}), 15000);
+}
+async function reconnect(first) {
+  let next = first;
+  for (let wait = 3000; ; wait = Math.min(wait * 1.5, 15000)) {
+    try { goLive(await next); return; } catch { await new Promise((r) => setTimeout(r, wait)); next = fetchLive(); }
+  }
+}
+function showExample(snap) {
+  $('#snapWhen').textContent = when(snap.recordedAt) + ' UTC';
+  $('#snapReceipt').href = `${snap.state.dep.explorer}/tx/${snap.receipt.tx}`;
+  $('#offline').hidden = false;
+  apply({ st: snap.state, ev: snap.events, pe: snap.pending }, false);
+}
+const first = fetchLive();
+const quick = await Promise.race([first.then((d) => ({ d }), () => null), new Promise((r) => setTimeout(() => r(null), LIVE_WAIT))]);
+if (quick) { LIVE = true; apply(quick.d, false); start(); setInterval(() => refresh().catch(() => {}), 15000); }
+else {
+  try { showExample(await loadSnap()); start(); }
+  catch (e) {   // no live data and no example: say so, and still try to connect
+    $('#live').textContent = 'The testnet is not answering right now';
+    document.querySelectorAll('.rv,.rv-item,.split').forEach((x) => x.classList.add('in'));
+    console.error(e);
+    first.then((d) => { LIVE = true; apply(d, false); start(); }).catch(() => {});
+  }
+  if (S) reconnect(first);
 }
