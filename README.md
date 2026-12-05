@@ -14,7 +14,8 @@ gets `PAID`: [receipt on the Aevum explorer](https://explorer-test.qday.info/tx/
 
 **For the judges, in 3 minutes:** open the live page → **Try it** → **Record verdict on Aevum**: submit an invoice
 (or click *Use look-alike address*), no wallet needed; the real account's verdict is recorded on chain and you get the
-transaction → **The test**: 20 of 160 trapped invoices paid by the agent alone, 0 with Allowance → **Two keys**:
+transaction → [**What if the address change were legitimate?**](https://allowance-tau.vercel.app/#exception) ACME's real
+change, resolved on chain, with the owner's decision sheet → **The test**: 20 of 160 trapped invoices paid by the agent alone, 0 with Allowance → **Two keys**:
 the [stolen-key transaction](https://explorer-test.qday.info/tx/0x0d8714ee28af3ec28c1c14292112a8a665cfdc08d5698f569c258e91adbb5b2a)
 reverted on chain → **Statement**: every decision links to its transaction.
 
