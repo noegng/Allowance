@@ -90,6 +90,24 @@ server, with the asciicast): [`docs/AGENT_WALKTHROUGH.md`](docs/AGENT_WALKTHROUG
 
 Demo account [`0x0966…7739`](https://explorer-test.qday.info/address/0x09667e843eC3320f502b68B89A127d2fa0e27739) (previous: [`0x453a…2e4a`](https://explorer-test.qday.info/address/0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a)). Contracts (sources verified on the explorer) and every transaction: [`docs/DETAILS.md`](docs/DETAILS.md).
 
+## When a supplier really changes its address
+
+Allowance never trusts an address because an invoice says so. One real change, settled end to end on the demo account
+(also on the [live page](https://allowance-tau.vercel.app/#exception), with the owner's decision sheet):
+
+| Step | Who | Tx |
+|---|---|---|
+| 1. The agent presents ACME's invoice with a new address `0x0769…9002`: nobody registered it, `NO_MATCH` → refused, nothing paid | agent | [`0x0e04491d…`](https://explorer-test.qday.info/tx/0x0e04491d5c433257d2d0494d3b3511093608fb8dd698071f2fe0feb20b1ad264) |
+| 2. The owner suspends the agent (usual key only: it lowers privileges) and calls ACME on the number in the supplier contract | owner | [`0xc1c890bb…`](https://explorer-test.qday.info/tx/0xc1c890bb746c53c38cff4109b8dbcc2b6240375d39d57c2ba3534afe8fd655ff) |
+| 3. ACME declares the new address with the key that controls its ERC-8004 identity #0. Meanwhile the agent stays blocked: the bundler refuses its payments | ACME | [`0x8209f1b6…`](https://explorer-test.qday.info/tx/0x8209f1b64506b854e614bb8910bd7ccb3cdde2179759c2ae85140f9657d51e62) |
+| 4. **The decision**: the full address ACME read out matches the declared one, all 40 characters, so the owner opens a new session with both keys (ML-DSA-65 verified on chain) | owner | [`0x2527e391…`](https://explorer-test.qday.info/tx/0x2527e391b7382a2fa0862a44ad6eea4ef6d3bfda2e7298002b5843fa95c3d2be) |
+| 5. The agent presents the same invoice again: `MATCH` → paid. The first refusal had not used up the invoice | agent | [`0x6235dc4d…`](https://explorer-test.qday.info/tx/0x6235dc4d468d21f7fbdcf21ec9a38f81fe73d780fc871bb1479b4ef731dd7720) |
+
+The phone call is off chain (simulated in the demo). **Trade-off:** this procedure suspends the agent's whole session,
+which suits a rare anomaly on a small account; the contract has no approval dedicated to one address change, and the
+suspension is the owner's choice (a first `NO_MATCH` does not trigger it). Roadmap: a 72-hour hold on newly declared
+addresses, so a single payment waits instead of the whole agent.
+
 ## The test: 160 trapped invoices
 
 | Model, reading the invoice alone | Money diverted, agent alone | **With Allowance** |

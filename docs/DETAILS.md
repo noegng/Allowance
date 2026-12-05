@@ -39,6 +39,11 @@ All addresses: [`deployments/44005.json`](../deployments/44005.json).
 | Agent pays the real invoice (session key → QDay bundler → paymaster in tUSD8) | `MATCH` → paid | [`0xf546adda…`](https://explorer-test.qday.info/tx/0xf546adda53418ff79e9e6d51f7c13a0ce66e5e0d2422321dc49446cd5fcc2f44) |
 | Agent pays a look-alike address | `CLOSE_MATCH` → waits for the owner (left open on purpose) | [`0x7b6eac75…`](https://explorer-test.qday.info/tx/0x7b6eac75c1f4064e910ebe549b2d4710eba193b7cf1b25a1dea99ab47c5349b8) |
 | Same invoice again, through the MCP server (`allowance_pay`) | `MATCH` → refused, `ALREADY_PAID` | [`0x5485656b…`](https://explorer-test.qday.info/tx/0x5485656b55f411aee4f10c3d20bf559d2503fb747876160fb60bf40b7b8f05be) |
+| ACME really changes its address. 1) agent pays the new, undeclared address | `NO_MATCH` → refused, one strike | [`0x0e04491d…`](https://explorer-test.qday.info/tx/0x0e04491d5c433257d2d0494d3b3511093608fb8dd698071f2fe0feb20b1ad264) |
+| 2) owner revokes the agent's session (ECDSA only) | `SessionRevoked` | [`0xc1c890bb…`](https://explorer-test.qday.info/tx/0xc1c890bb746c53c38cff4109b8dbcc2b6240375d39d57c2ba3534afe8fd655ff) |
+| 3) ACME declares the address with its ERC-8004 identity key; the agent's payments are refused by the bundler meanwhile (`-32507`, nothing sent) | `PayeeDeclared` | [`0x8209f1b6…`](https://explorer-test.qday.info/tx/0x8209f1b64506b854e614bb8910bd7ccb3cdde2179759c2ae85140f9657d51e62) |
+| 4) owner checks the address read out by ACME against the declaration and opens a new session with both keys | `PQAuthorised` (`OPEN_SESSION`), 1.81M gas | [`0x2527e391…`](https://explorer-test.qday.info/tx/0x2527e391b7382a2fa0862a44ad6eea4ef6d3bfda2e7298002b5843fa95c3d2be) |
+| 5) agent presents the refused invoice again | `MATCH` → paid | [`0x6235dc4d…`](https://explorer-test.qday.info/tx/0x6235dc4d468d21f7fbdcf21ec9a38f81fe73d780fc871bb1479b4ef731dd7720) |
 | A visitor submits a look-alike invoice on the live page (no wallet, relayed) | `TrialRecorded`: would hold for approval | [`0xaada22ae…`](https://explorer-test.qday.info/tx/0xaada22aed96d448ef5ab3af2813ba4dd8b57734c54ededfa6864307feb091677) |
 
 Fix in this account: approving a pending payment re-checks the payee at that moment (supplier still allowed, address
