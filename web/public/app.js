@@ -249,7 +249,9 @@ function renderLab() {
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); setTimeout(() => { if (!document.querySelector('.trick[aria-pressed="true"]')) runTrick(list[1], document.querySelector('.trick[data-i="1"]')); }, 600); } }, { threshold: .5 }).observe($('#desk'));
 }
 
-let checkTrial = async () => {};
+// The relay that pays the testnet gas for the form. While it is unavailable, it is asked again on a timer and on
+// every refresh, so a judge never sees "unavailable" after it has recovered.
+let checkTrial = async () => {}, trialReady = false;
 async function wireTrial() {
   const form = $('#judge-trial'), status = $('#trial-status'), receipt = $('#trial-receipt');
   const submit = form.querySelector('[type=submit]');
@@ -257,21 +259,31 @@ async function wireTrial() {
   form.elements.payTo.value = S.dep.supplier;
   $('#trial-lookalike').onclick = () => { form.elements.payTo.value = lookAlike(); };
   const exc = $('#trial-exc');
+  let submitting = false, asking = false, retryT = 0, retryMs = 5000;
   checkTrial = async () => {
+    clearTimeout(retryT);
     if (!LIVE) {
       submit.disabled = true;
       const rc = SNAP && SNAP.receipt;
       status.innerHTML = `Waiting for the Aevum testnet: the form turns on as soon as it answers.${rc ? ` Meanwhile, open a <a href="${ex('tx/' + rc.tx)}" target="_blank" rel="noopener">verdict already recorded with this form</a> (${esc(rc.what)}).` : ''}`;
       return;
     }
-    const enabled = await get('/api/trial').then((r) => r.enabled).catch(() => false);
-    status.textContent = enabled ? '' : 'Sponsored transactions are currently unavailable. You can still preview an example above.';
+    if (asking || trialReady) return;
+    asking = true;
+    const enabled = await get('/api/trial', 8000).then((r) => r.enabled === true).catch(() => false);
+    asking = false;
+    if (trialReady || submitting) return;
+    trialReady = enabled;
     submit.disabled = !enabled;
+    if (enabled) { status.textContent = ''; retryMs = 5000; return; }
+    status.textContent = 'Sponsored transactions are unavailable right now. The form checks again on its own; meanwhile you can preview an example above.';
+    retryT = setTimeout(checkTrial, retryMs); retryMs = Math.min(retryMs * 1.5, 20000);
   };
   await checkTrial();
   form.onsubmit = async (e) => {
     e.preventDefault();
-    submit.disabled = true;
+    if (!trialReady) return;
+    submitting = true; submit.disabled = true;
     receipt.hidden = true; exc.hidden = true;
     status.textContent = 'Submitting to Aevum…';
     const invoice = Object.fromEntries(new FormData(form));
@@ -302,7 +314,7 @@ async function wireTrial() {
     } catch {
       status.textContent = hash ? 'Follow the transaction in the explorer for its confirmation.' : 'The demo could not submit the invoice. Try again shortly.';
     } finally {
-      submit.disabled = false;
+      submitting = false; submit.disabled = !trialReady;
     }
   };
 }
@@ -516,7 +528,7 @@ function apply({ st, ev, pe }, announce) {
   if (announce && now && (!before || now.tx !== before.tx)) { const m = meaning(now.outcome, now.reason, now.payTo, now.amount); toast(`New decision on chain: ${esc(m.head)}`); if (liveOn) liveQ.unshift(now); }
   setLive(); renderLimits(); renderSlips(); renderStatement(); watchReveal();
 }
-async function refresh() { apply(await fetchLive(), true); }
+async function refresh() { apply(await fetchLive(), true); if (!trialReady) checkTrial(); }
 function start() {
   fillCards(); renderLab(); wireTrial(); renderContracts(); wireStory(); wireKeys(); watchReveal();
   (LIVE ? get('/api/bench').catch(() => loadSnap().then((x) => x.bench)) : loadSnap().then((x) => x.bench)).then((rows) => { B = benchData(rows); wireBench(); }).catch(() => {});
