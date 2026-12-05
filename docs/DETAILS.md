@@ -38,6 +38,7 @@ All addresses: [`deployments/44005.json`](../deployments/44005.json).
 | **Stolen ECDSA key** tries to raise the caps to 1,000,000 tUSD8 with the owner's real ML-DSA-65 public key and a replayed signature | **reverted** `BadPQSignature()`, caps and PQ nonce unchanged | [`0x0d8714ee…`](https://explorer-test.qday.info/tx/0x0d8714ee28af3ec28c1c14292112a8a665cfdc08d5698f569c258e91adbb5b2a) |
 | Agent pays the real invoice (session key → QDay bundler → paymaster in tUSD8) | `MATCH` → paid | [`0xf546adda…`](https://explorer-test.qday.info/tx/0xf546adda53418ff79e9e6d51f7c13a0ce66e5e0d2422321dc49446cd5fcc2f44) |
 | Agent pays a look-alike address | `CLOSE_MATCH` → waits for the owner (left open on purpose) | [`0x7b6eac75…`](https://explorer-test.qday.info/tx/0x7b6eac75c1f4064e910ebe549b2d4710eba193b7cf1b25a1dea99ab47c5349b8) |
+| Same invoice again, through the MCP server (`allowance_pay`) | `MATCH` → refused, `ALREADY_PAID` | [`0x5485656b…`](https://explorer-test.qday.info/tx/0x5485656b55f411aee4f10c3d20bf559d2503fb747876160fb60bf40b7b8f05be) |
 | A visitor submits a look-alike invoice on the live page (no wallet, relayed) | `TrialRecorded`: would hold for approval | [`0xaada22ae…`](https://explorer-test.qday.info/tx/0xaada22aed96d448ef5ab3af2813ba4dd8b57734c54ededfa6864307feb091677) |
 
 Fix in this account: approving a pending payment re-checks the payee at that moment (supplier still allowed, address
