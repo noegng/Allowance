@@ -103,14 +103,6 @@ defeats the point. With Allowance the routine invoices go through on their own, 
 - **Suppliers**, who register the addresses they are paid on once, under their ERC-8004 identity, and stop losing
   payments to look-alike addresses.
 
-## Early feedback
-
-We are asking developers who already run agents that pay to try the CLI or the MCP server on the testnet (about five
-minutes) and tell us in one sentence what they would need to use it. Their answers will be quoted here, unedited.
-
-<!-- EARLY_FEEDBACK: add quotes here as they come in: "…" (name or handle, what their agent pays). Never invent one. -->
-- *Waiting for the first answers.*
-
 ## Business model
 
 Planned, not live on the testnet:
