@@ -86,3 +86,25 @@ test('allowance_check and allowance_status answer without sending anything', asy
   assert.match(text(r2), /\$0\.10 per invoice/);
   assert.ok(chain.calls.every(([k]) => k === 'check'));
 });
+
+// Recorded on Aevum (5 Dec): "The account would answer: PAID" made Claude Haiku 5.5 think the invoice was already
+// paid, so it refused a legitimate payment. A check must say plainly what pay would do, and that nothing moved yet.
+test('allowance_check says plainly what allowance_pay would do, and that nothing has been paid yet', async () => {
+  const ask = async (result) => {
+    const chain = fakeChain();
+    chain.check = async () => result;
+    const c = await connect(agentDir(), chain);
+    return text(await c.callTool({ name: 'allowance_check', arguments: { payTo: '0x3aee8F875524127b5bC7A55BeD3E3097786e2458', amount: '0.05', supplierId: 0, invoiceId: 'INV-9' } }));
+  };
+  const pay = await ask({ outcome: 'PAID', reason: 'NONE', verdict: 'MATCH' });
+  assert.match(pay, /allowance_pay would pay it/);
+  assert.match(pay, /not been paid yet/);
+  const held = await ask({ outcome: 'QUEUED', reason: 'CLOSE_MATCH', verdict: 'CLOSE_MATCH' });
+  assert.match(held, /would hold it for the owner/);
+  assert.match(held, /not been paid yet/);
+  const dup = await ask({ outcome: 'REFUSED', reason: 'ALREADY_PAID', verdict: 'MATCH' });
+  assert.match(dup, /already been paid/);
+  assert.doesNotMatch(dup, /not been paid yet/);
+  const no = await ask({ outcome: 'REFUSED', reason: 'NO_MATCH', verdict: 'NO_MATCH' });
+  assert.match(no, /would refuse it/);
+});

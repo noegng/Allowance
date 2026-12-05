@@ -63,7 +63,13 @@ export function buildServer({ dir, chain }) {
     let q;
     try { q = query({ ...a, invoiceId: a.invoiceId ?? `check-${Date.now()}` }); } catch (e) { return fail(e.message); }
     const { st } = loadAgent(dir);
-    return reply(`The account would answer: ${explain(await chain.check(st, q))}.`);
+    const r = await chain.check(st, q);
+    const verdict = r.outcome === 'PAID' ? 'allowance_pay would pay it now'
+      : r.outcome === 'QUEUED' ? 'allowance_pay would hold it for the owner to approve; you cannot approve it'
+      : r.reason === 'ALREADY_PAID' ? 'This invoice has already been paid: allowance_pay would refuse it'
+      : 'allowance_pay would refuse it';
+    const still = r.reason === 'ALREADY_PAID' ? '' : ' This was only a check: the invoice has not been paid yet.';
+    return reply(`${verdict} (${explain(r)}).${still}`);
   });
 
   server.registerTool('allowance_pay', {
