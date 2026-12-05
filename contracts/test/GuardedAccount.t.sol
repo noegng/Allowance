@@ -297,4 +297,104 @@ contract GuardedAccountTest is Test {
         vm.expectRevert();
         acct.payInvoice(supplierId, realPayee, 1e6, "INV-12", agent.addr);
     }
+
+    // ------------------------------------------------------------ a supplier's new address (first use waits for the owner)
+
+    address newPayee = 0x0769000000000000000000000000000000009002;
+
+    function _declareNew() internal {
+        vm.prank(supplier);
+        dir.declarePayee(supplierId, newPayee);
+    }
+
+    function test_addressesDeclaredBeforeAllow_areAccepted() public view {
+        assertTrue(acct.acceptedPayee(supplierId, realPayee));
+    }
+
+    function test_newDeclaredAddress_firstUse_isQueued_noStrike() public {
+        _declareNew();
+        (GuardedAccount.Outcome o, GuardedAccount.Reason r, PayeeDirectory.Verdict v) =
+            acct.check(supplierId, newPayee, 40e6, "ACME-7");
+        assertEq(uint8(v), uint8(PayeeDirectory.Verdict.MATCH));
+        assertEq(uint8(o), uint8(GuardedAccount.Outcome.QUEUED));
+        assertEq(uint8(r), uint8(GuardedAccount.Reason.NEW_PAYEE_ADDRESS));
+        _pay(newPayee, 40e6, "ACME-7");
+        assertEq(usd.balanceOf(newPayee), 0);
+        (,uint8 strikes, bool active) = acct.sessions(agent.addr);
+        assertEq(strikes, 0);
+        assertTrue(active);
+        (,,,, GuardedAccount.Reason pr, uint8 status) = acct.pending(1);
+        assertEq(uint8(pr), uint8(GuardedAccount.Reason.NEW_PAYEE_ADDRESS));
+        assertEq(status, 1);
+    }
+
+    function test_oldAddress_keepsWorking_whileNewOneWaits() public {
+        _declareNew();
+        _pay(newPayee, 40e6, "ACME-7");
+        _pay(realPayee, 30e6, "ACME-8");
+        assertEq(usd.balanceOf(realPayee), 30e6);
+    }
+
+    function test_newAddress_ecdsaApprovalAlone_isNotEnough() public {
+        _declareNew();
+        _pay(newPayee, 40e6, "ACME-7");
+        vm.prank(owner.addr);
+        vm.expectRevert(GuardedAccount.NeedsPQApproval.selector);
+        acct.approvePending(1);
+    }
+
+    function test_newAddress_bothKeys_paysSameInvoice_andAcceptsAddress() public {
+        _declareNew();
+        _pay(newPayee, 40e6, "ACME-7");
+        _pq(GuardedAccount.PQOp.APPROVE_PENDING, abi.encode(uint256(1)));
+        assertEq(usd.balanceOf(newPayee), 40e6);
+        assertTrue(acct.acceptedPayee(supplierId, newPayee));
+        _pay(newPayee, 20e6, "ACME-9"); // next invoices to the accepted address go straight through
+        assertEq(usd.balanceOf(newPayee), 60e6);
+    }
+
+    function test_acceptPayee_inAdvance_thenPaidDirectly() public {
+        _declareNew();
+        _pq(GuardedAccount.PQOp.ACCEPT_PAYEE, abi.encode(supplierId, newPayee, true));
+        _pay(newPayee, 40e6, "ACME-7");
+        assertEq(usd.balanceOf(newPayee), 40e6);
+    }
+
+    function test_acceptPayee_undeclaredAddress_reverts() public {
+        bytes memory op = abi.encode(GuardedAccount.PQOp.ACCEPT_PAYEE, abi.encode(supplierId, attacker, true));
+        bytes memory sig = pqv.fakeSign(pqPk, acct.pqDigest(op));
+        vm.prank(owner.addr);
+        vm.expectRevert(GuardedAccount.PayeeNotDeclared.selector);
+        acct.pqExecute(op, pqPk, sig);
+    }
+
+    function test_overCapPending_acceptedAddress_ecdsaStillEnough() public {
+        // the new rule does not change the ECDSA path for an accepted address queued over the cap
+        _pay(realPayee, 150e6, "BIG-1");
+        vm.prank(owner.addr);
+        acct.approvePending(1);
+        assertEq(usd.balanceOf(realPayee), 150e6);
+    }
+
+    function test_undeclared_addressStill_noMatch_refused() public {
+        _pay(attacker, 10e6, "X-1");
+        (,, , , , uint8 status) = acct.pending(1);
+        assertEq(status, 0);
+        assertEq(usd.balanceOf(attacker), 0);
+    }
+
+    function test_lookalikeApprovedWithBothKeys_isNotAcceptedForLater() public {
+        _pay(lookalike, 40e6, "LA-1");
+        _pq(GuardedAccount.PQOp.APPROVE_PENDING, abi.encode(uint256(1)));
+        assertEq(usd.balanceOf(lookalike), 40e6);
+        assertFalse(acct.acceptedPayee(supplierId, lookalike));
+        (GuardedAccount.Outcome o,,) = acct.check(supplierId, lookalike, 10e6, "LA-2");
+        assertEq(uint8(o), uint8(GuardedAccount.Outcome.QUEUED));
+    }
+
+    function test_unacceptPayee_thenQueuedAgain() public {
+        _pq(GuardedAccount.PQOp.ACCEPT_PAYEE, abi.encode(supplierId, realPayee, false));
+        (, GuardedAccount.Reason r,) = acct.check(supplierId, realPayee, 10e6, "INV-U");
+        assertEq(uint8(r), uint8(GuardedAccount.Reason.NEW_PAYEE_ADDRESS));
+    }
 }

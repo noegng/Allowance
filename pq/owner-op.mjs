@@ -2,14 +2,14 @@
 // Opération du propriétaire signée ECDSA (tx) + ML-DSA-65 (pqExecute) sur un GuardedAccount.
 //   node owner-op.mjs <deployments.json> <ecdsaKeyFile> <mldsaKeyFile> <KIND> [args...]
 // KIND : SET_POLICY perPayment daily total | ALLOW_SUPPLIER agentId true|false | OPEN_SESSION key validUntil
-//        APPROVE_PENDING id | WITHDRAW to amount | SET_OWNER addr | SET_PQ_KEY hash
+//        APPROVE_PENDING id | WITHDRAW to amount | SET_OWNER addr | SET_PQ_KEY hash | ACCEPT_PAYEE agentId addr true|false
 // Les fichiers de clés restent hors du repo. Imprime le hash de la tx et le gas.
 import { readFileSync, realpathSync } from 'node:fs';
 import { AbiCoder, Contract, JsonRpcProvider, Wallet } from 'ethers';
 import { signDigest } from './cli.mjs';
 import { fileURLToPath } from 'node:url';
 
-const KINDS = ['SET_POLICY', 'ALLOW_SUPPLIER', 'OPEN_SESSION', 'APPROVE_PENDING', 'WITHDRAW', 'SET_OWNER', 'SET_PQ_KEY'];
+const KINDS = ['SET_POLICY', 'ALLOW_SUPPLIER', 'OPEN_SESSION', 'APPROVE_PENDING', 'WITHDRAW', 'SET_OWNER', 'SET_PQ_KEY', 'ACCEPT_PAYEE'];
 const TYPES = {
   SET_POLICY: ['tuple(uint128,uint128,uint128)'],
   ALLOW_SUPPLIER: ['uint256', 'bool'],
@@ -18,6 +18,7 @@ const TYPES = {
   WITHDRAW: ['address', 'uint256'],
   SET_OWNER: ['address'],
   SET_PQ_KEY: ['bytes32'],
+  ACCEPT_PAYEE: ['uint256', 'address', 'bool'],
 };
 const ABI = [
   'function pqDigest(bytes op) view returns (bytes32)',

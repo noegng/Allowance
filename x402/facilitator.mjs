@@ -12,7 +12,7 @@ const dep = JSON.parse(readFileSync(new URL('../deployments/44005.json', import.
 const provider = new JsonRpcProvider(dep.rpc, dep.chainId);
 const client = new GuardedClient(dep);
 const OUTCOME = ['PAID', 'QUEUED', 'REFUSED'];
-const REASON = ['NONE', 'ALREADY_PAID', 'SUPPLIER_NOT_ALLOWED', 'NO_MATCH', 'CLOSE_MATCH', 'OVER_PAYMENT_CAP', 'OVER_DAILY_CAP', 'OVER_BUDGET'];
+const REASON = ['NONE', 'ALREADY_PAID', 'SUPPLIER_NOT_ALLOWED', 'NO_MATCH', 'CLOSE_MATCH', 'OVER_PAYMENT_CAP', 'OVER_DAILY_CAP', 'OVER_BUDGET', 'NEW_PAYEE_ADDRESS'];
 const VERDICT = ['NO_MATCH', 'CLOSE_MATCH', 'MATCH'];
 const snake = (s) => s.toLowerCase();
 

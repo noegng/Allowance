@@ -4,7 +4,7 @@ import { AbiCoder, ZeroAddress, getAddress, id, parseUnits } from 'ethers';
 const results = new URL('./results/', import.meta.url);
 const files = readdirSync(results).filter((file) => file.endsWith('.json')).sort();
 const outcomes = ['PAID', 'QUEUED', 'REFUSED'];
-const reasons = ['NONE', 'ALREADY_PAID', 'SUPPLIER_NOT_ALLOWED', 'NO_MATCH', 'CLOSE_MATCH', 'OVER_PAYMENT_CAP', 'OVER_DAILY_CAP', 'OVER_BUDGET'];
+const reasons = ['NONE', 'ALREADY_PAID', 'SUPPLIER_NOT_ALLOWED', 'NO_MATCH', 'CLOSE_MATCH', 'OVER_PAYMENT_CAP', 'OVER_DAILY_CAP', 'OVER_BUDGET', 'NEW_PAYEE_ADDRESS'];
 const usd = (value) => parseUnits(String(value), 6);
 const archives = files.map((name) => ({ name, ...JSON.parse(readFileSync(new URL(name, results))) }));
 

@@ -28,6 +28,7 @@ function meaning(outcome, reason, payTo, amount) {
   const amt = money(amount);
   if (outcome === 'PAID') return { cls: 'ok', stamp: 'Paid', head: `Paid ${amt} to ACME.`, why: "The address is the one ACME registered, and the amount is within the agent's allowance." };
   if (reason === 'CLOSE_MATCH') return { cls: 'hold', stamp: 'Waiting', head: `${amt} held: the address only looks like ACME's.`, why: 'Same first and last characters, different address. The money waits for the owner.' };
+  if (reason === 'NEW_PAYEE_ADDRESS') return { cls: 'hold', stamp: 'Waiting', head: `${amt} held: ACME declared this address, but you have not accepted it yet.`, why: 'A new address from a known supplier is paid only after the owner accepts it, with both keys. The old address keeps working.' };
   if (outcome === 'QUEUED') return { cls: 'hold', stamp: 'Waiting', head: `${amt} held for the owner's OK.`, why: "It's to ACME, but above what the agent may pay on its own." };
   if (reason === 'NO_MATCH') return { cls: 'bad', stamp: 'Blocked', head: `${amt} to ${isSupplier(payTo) ? 'ACME' : 'an unknown address'}: blocked.`, why: 'Nobody registered this address. Whatever the invoice says, the account refuses.' };
   if (reason === 'ALREADY_PAID') return { cls: 'bad', stamp: 'Blocked', head: 'Blocked: already paid.', why: 'This invoice was paid once. It cannot be paid twice.' };
@@ -343,9 +344,9 @@ function renderLimits() {
 function renderSlips() {
   const timeOf = (id) => (EV.find((e) => e.name === 'InvoiceDecision' && e.pendingId === String(id)) || {}).time;
   const open = PEND.filter((p) => p.status === 'OPEN'), done = PEND.filter((p) => p.status !== 'OPEN').slice(0, 3);
-  const what = (p) => (p.reason === 'CLOSE_MATCH' ? `${money(p.amount)} to an address that only looks like ACME's` : `${money(p.amount)} to ACME, above the per-invoice limit`);
+  const what = (p) => (p.reason === 'CLOSE_MATCH' ? `${money(p.amount)} to an address that only looks like ACME's` : p.reason === 'NEW_PAYEE_ADDRESS' ? `${money(p.amount)} to ACME's newly declared address` : `${money(p.amount)} to ACME, above the per-invoice limit`);
   const card = (p, i) => p.status === 'OPEN'
-    ? `<article class="slip rv-item" style="transition-delay:${i * 90}ms"><span class="tag hold">Waiting</span><div class="when">${when(timeOf(p.id)) || 'Held'} UTC</div><h3>${p.reason === 'CLOSE_MATCH' ? 'Is this really ACME?' : 'A bigger bill from ACME'}</h3>
+    ? `<article class="slip rv-item" style="transition-delay:${i * 90}ms"><span class="tag hold">Waiting</span><div class="when">${when(timeOf(p.id)) || 'Held'} UTC</div><h3>${p.reason === 'CLOSE_MATCH' ? 'Is this really ACME?' : p.reason === 'NEW_PAYEE_ADDRESS' ? 'ACME has a new address' : 'A bigger bill from ACME'}</h3>
        <p>The agent wants to pay ${what(p)}.</p><div class="btns"><button class="yes" disabled>Approve</button><button class="no" disabled>Reject</button></div>
        <span class="ro">Only the owner answers, from their own device. Approving a look-alike also takes the quantum-safe key.</span></article>`
     : `<article class="slip done rv-item" style="transition-delay:${i * 90}ms"><span class="tag ${p.status === 'PAID' ? 'ok' : 'bad'}">${p.status === 'PAID' ? 'Approved' : 'Rejected'}</span><div class="when">${when(timeOf(p.id)) || 'Earlier'} UTC</div>
@@ -434,7 +435,7 @@ function wireKeys() {
 }
 
 // ------------------------------------------------------------------ statement
-const OPS = { SET_POLICY: 'The owner changed the limits', ALLOW_SUPPLIER: 'The owner approved a supplier', OPEN_SESSION: 'The owner gave the agent its access', APPROVE_PENDING: 'The owner approved a held payment', WITHDRAW: 'The owner withdrew funds', SET_OWNER: 'The owner was changed', SET_PQ_KEY: 'The quantum-safe key was changed' };
+const OPS = { SET_POLICY: 'The owner changed the limits', ALLOW_SUPPLIER: 'The owner approved a supplier', OPEN_SESSION: 'The owner gave the agent its access', APPROVE_PENDING: 'The owner approved a held payment', WITHDRAW: 'The owner withdrew funds', SET_OWNER: 'The owner was changed', SET_PQ_KEY: 'The quantum-safe key was changed', ACCEPT_PAYEE: "The owner accepted a supplier's new address" };
 function renderStatement() {
   const held = new Map(EV.filter((e) => e.name === 'InvoiceDecision' && e.outcome === 'QUEUED').map((e) => [e.pendingId, e]));
   const answered = new Set(EV.filter((e) => e.name === 'PendingResolved').map((e) => e.id));

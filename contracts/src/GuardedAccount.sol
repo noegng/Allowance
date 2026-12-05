@@ -38,7 +38,8 @@ contract GuardedAccount is BaseAccount {
         CLOSE_MATCH,
         OVER_PAYMENT_CAP,
         OVER_DAILY_CAP,
-        OVER_BUDGET
+        OVER_BUDGET,
+        NEW_PAYEE_ADDRESS
     }
 
     /// @dev ML-DSA-65-authorised operations (`pqExecute`).
@@ -49,7 +50,8 @@ contract GuardedAccount is BaseAccount {
         APPROVE_PENDING,
         WITHDRAW,
         SET_OWNER,
-        SET_PQ_KEY
+        SET_PQ_KEY,
+        ACCEPT_PAYEE
     }
 
     struct Policy {
@@ -90,6 +92,10 @@ contract GuardedAccount is BaseAccount {
     uint64 public day;
 
     mapping(uint256 agentId => bool) public allowedSupplier;
+    /// @notice Supplier addresses the owner has accepted. A supplier's key can declare a new address at any
+    ///         time; its first use waits for the owner (both keys), so a stolen supplier key cannot redirect
+    ///         payments on its own, while the addresses already in use keep working.
+    mapping(uint256 agentId => mapping(address payTo => bool)) public acceptedPayee;
     mapping(address key => Session) public sessions;
     mapping(bytes32 invoiceKey => bool) public paid;
     mapping(uint256 id => Pending) public pending;
@@ -110,6 +116,7 @@ contract GuardedAccount is BaseAccount {
     event SessionRevoked(address indexed session);
     event PendingResolved(uint256 indexed id, bool approved, bool pqAuthorised);
     event PQAuthorised(uint256 indexed nonce, PQOp op);
+    event PayeeAccepted(uint256 indexed agentId, address indexed payTo, bool accepted);
 
     error NotOwner();
     error NotOwnerOrEntryPoint();
@@ -120,6 +127,7 @@ contract GuardedAccount is BaseAccount {
     error BudgetExceeded();
     error PendingPayeeChanged();
     error SessionUnavailable();
+    error PayeeNotDeclared();
 
     constructor(
         IEntryPoint entryPoint_,
@@ -216,6 +224,7 @@ contract GuardedAccount is BaseAccount {
         uint256 today = _today() == day ? spentToday : 0;
         if (today + amount > p.dailyCap) return (Outcome.REFUSED, Reason.OVER_DAILY_CAP, v);
         if (v == PayeeDirectory.Verdict.CLOSE_MATCH) return (Outcome.QUEUED, Reason.CLOSE_MATCH, v);
+        if (!acceptedPayee[agentId][payTo]) return (Outcome.QUEUED, Reason.NEW_PAYEE_ADDRESS, v);
         if (amount > p.perPaymentCap) return (Outcome.QUEUED, Reason.OVER_PAYMENT_CAP, v);
         return (Outcome.PAID, Reason.NONE, v);
     }
@@ -272,6 +281,11 @@ contract GuardedAccount is BaseAccount {
         } else if (kind == PQOp.ALLOW_SUPPLIER) {
             (uint256 agentId, bool allowed) = abi.decode(args, (uint256, bool));
             allowedSupplier[agentId] = allowed;
+            if (allowed) {
+                // the addresses the supplier has declared when the owner allows it are the ones accepted
+                address[] memory list = directory.payeesOf(agentId);
+                for (uint256 i; i < list.length; ++i) _accept(agentId, list[i], true);
+            }
         } else if (kind == PQOp.OPEN_SESSION) {
             (address key, uint48 validUntil) = abi.decode(args, (address, uint48));
             sessions[key] = Session(validUntil, 0, true);
@@ -284,6 +298,10 @@ contract GuardedAccount is BaseAccount {
             owner = abi.decode(args, (address));
         } else if (kind == PQOp.SET_PQ_KEY) {
             pqKeyHash = abi.decode(args, (bytes32));
+        } else if (kind == PQOp.ACCEPT_PAYEE) {
+            (uint256 agentId, address payTo, bool accepted) = abi.decode(args, (uint256, address, bool));
+            if (accepted && !directory.isDeclared(agentId, payTo)) revert PayeeNotDeclared();
+            _accept(agentId, payTo, accepted);
         }
     }
 
@@ -295,9 +313,12 @@ contract GuardedAccount is BaseAccount {
         if (!allowedSupplier[p.agentId]) revert PendingPayeeChanged();
         (PayeeDirectory.Verdict verdict,) = directory.verdict(p.agentId, p.payTo);
         if (verdict == PayeeDirectory.Verdict.NO_MATCH) revert PendingPayeeChanged();
-        if (!pq && (p.reason == Reason.CLOSE_MATCH || verdict == PayeeDirectory.Verdict.CLOSE_MATCH)) {
+        bool newAddress = !acceptedPayee[p.agentId][p.payTo];
+        if (!pq && (p.reason == Reason.CLOSE_MATCH || verdict == PayeeDirectory.Verdict.CLOSE_MATCH || newAddress)) {
             revert NeedsPQApproval();
         }
+        // approving a payment to a declared address the owner had not accepted yet accepts it
+        if (newAddress && verdict == PayeeDirectory.Verdict.MATCH) _accept(p.agentId, p.payTo, true);
         _rollDay();
         bytes32 key = invoiceKey(p.agentId, p.invoiceId);
         if (paid[key]) revert PendingNotOpen();
@@ -312,6 +333,11 @@ contract GuardedAccount is BaseAccount {
         spentTotal += uint128(amount);
         spentToday += uint128(amount);
         token.safeTransfer(payTo, amount);
+    }
+
+    function _accept(uint256 agentId, address payTo, bool accepted) internal {
+        acceptedPayee[agentId][payTo] = accepted;
+        emit PayeeAccepted(agentId, payTo, accepted);
     }
 
     function _strike(address session) internal {

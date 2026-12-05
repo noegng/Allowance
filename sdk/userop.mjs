@@ -12,7 +12,7 @@ export const ACCOUNT_ABI = [
 ];
 const EP_ABI = ['function getNonce(address sender, uint192 key) view returns (uint256)'];
 export const OUTCOME = ['PAID', 'QUEUED', 'REFUSED'];
-export const REASON = ['NONE', 'ALREADY_PAID', 'SUPPLIER_NOT_ALLOWED', 'NO_MATCH', 'CLOSE_MATCH', 'OVER_PAYMENT_CAP', 'OVER_DAILY_CAP', 'OVER_BUDGET'];
+export const REASON = ['NONE', 'ALREADY_PAID', 'SUPPLIER_NOT_ALLOWED', 'NO_MATCH', 'CLOSE_MATCH', 'OVER_PAYMENT_CAP', 'OVER_DAILY_CAP', 'OVER_BUDGET', 'NEW_PAYEE_ADDRESS'];
 export const VERDICT = ['NO_MATCH', 'CLOSE_MATCH', 'MATCH'];
 const accountIface = new Interface(ACCOUNT_ABI);
 
