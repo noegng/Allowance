@@ -167,7 +167,7 @@ template in [`agent/.env.example`](../agent/.env.example)):
 ## Tests
 
 ```bash
-cd contracts && forge test        # 45 tests, including 3 with the real ML-DSA-65 verifier and signer (vm.ffi)
+cd contracts && forge test        # 54 tests, including 3 with the real ML-DSA-65 verifier and signer (vm.ffi) and the bench replay
 cd pq && npm test                 # signer
 cd x402 && npm test               # scheme: a UserOperation paying another address or amount, a foreign signature, altered terms
 cd sdk && ONLINE=1 npm test     # local userOpHash = EntryPoint.getUserOpHash on Aevum
