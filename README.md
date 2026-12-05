@@ -6,7 +6,7 @@ is the account the agent pays from: it only pays suppliers you approved, within 
 anything that looks wrong. The agent can be fooled; the account cannot.
 
 **Live:** https://allowance-tau.vercel.app/ · try to fool it yourself, no wallet needed.
-**Demo video (1:45):** https://youtu.be/-q5qvZpCSTc
+**Demo video (1:45):** https://youtu.be/M4cFWPTjufs
 
 **An agent really pays through it:** Claude Haiku 5.5, connected to the Allowance MCP server, calls `allowance_pay` and
 gets `PAID`: [receipt on the Aevum explorer](https://explorer-test.qday.info/tx/0x83bb04967b60c99b884c868cd1031ea75ece2ff5c55d3aec5fd707c46c4e979b)
