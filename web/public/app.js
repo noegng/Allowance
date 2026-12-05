@@ -1,4 +1,4 @@
-// Allowance, public page. Everything shown comes from the live account on the Aevum testnet (read-only API of server.mjs).
+// Allowance, public page. Everything shown comes from the live account on the Aevum testnet (API of server.mjs).
 const $ = (s) => document.querySelector(s);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, RM ? 0 : ms));
@@ -16,7 +16,7 @@ const ex = (p) => `${S.dep.explorer}/${p}`;
 const isSupplier = (a) => S && a && a.toLowerCase() === S.dep.supplier.toLowerCase();
 const looksLike = (a) => S && a && !isSupplier(a) && a.slice(0, 6).toLowerCase() === S.dep.supplier.slice(0, 6).toLowerCase() && a.slice(-4).toLowerCase() === S.dep.supplier.slice(-4).toLowerCase();
 const STRANGER = '0x9fB8e15c37F7C288105973a3B5244B3B546e384D';
-const lookAlike = () => S.dep.supplier.slice(0, 6) + 'b9497d83eace582295d29b3c6d0875b6' + S.dep.supplier.slice(-4);
+const lookAlike = () => (S.dep.supplier.slice(0, 6) + 'b9497d83eace582295d29b3c6d0875b6' + S.dep.supplier.slice(-4)).toLowerCase();
 
 // What a decision means, in plain words
 function meaning(outcome, reason, payTo, amount) {
@@ -237,6 +237,52 @@ function renderLab() {
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); setTimeout(() => { if (!document.querySelector('.trick[aria-pressed="true"]')) runTrick(list[1], document.querySelector('.trick[data-i="1"]')); }, 600); } }, { threshold: .5 }).observe($('#desk'));
 }
 
+async function wireTrial() {
+  const form = $('#judge-trial'), status = $('#trial-status'), receipt = $('#trial-receipt');
+  const submit = form.querySelector('[type=submit]');
+  form.elements.invoice.value = 'INV-' + crypto.randomUUID().slice(0, 8);
+  form.elements.payTo.value = S.dep.supplier;
+  $('#trial-lookalike').onclick = () => { form.elements.payTo.value = lookAlike(); };
+  const enabled = await get('/api/trial').then((r) => r.enabled).catch(() => false);
+  status.textContent = enabled ? '' : 'Sponsored transactions are currently unavailable. You can still preview an example above.';
+  submit.disabled = !enabled;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    submit.disabled = true;
+    receipt.hidden = true;
+    status.textContent = 'Submitting to Aevum…';
+    const invoice = Object.fromEntries(new FormData(form));
+    let hash;
+    try {
+      const response = await fetch('/api/trial', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(invoice),
+      });
+      const sent = await response.json();
+      if (!response.ok) { status.textContent = sent.error; return; }
+      hash = sent.hash;
+      receipt.href = ex('tx/' + hash);
+      receipt.hidden = false;
+      status.textContent = 'Transaction sent. Waiting for confirmation…';
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        const result = await fetch('/api/trial/' + hash);
+        if (result.status === 202) continue;
+        const verdict = await result.json();
+        if (!result.ok) { status.textContent = verdict.error; return; }
+        const label = { PAID: 'Would pay', QUEUED: 'Would hold for approval', REFUSED: 'Would refuse' };
+        const detail = meaning(verdict.outcome, verdict.reason, invoice.payTo, Number(invoice.amount)).why;
+        status.textContent = `${label[verdict.outcome]}. ${detail}`;
+        return;
+      }
+      status.textContent = 'Confirmation is taking longer than usual. Follow the transaction in the explorer.';
+    } catch {
+      status.textContent = hash ? 'Follow the transaction in the explorer for its confirmation.' : 'The demo could not submit the invoice. Try again shortly.';
+    } finally {
+      submit.disabled = false;
+    }
+  };
+}
+
 // ------------------------------------------------------------------ the allowance
 function renderLimits() {
   const p = S.policy, sp = S.spent, se = S.session, max = p.perPayment * 3, pct = (v) => (100 * v / max).toFixed(2) + '%';
@@ -443,7 +489,7 @@ async function refresh(first) {
 }
 try {
   await refresh(true);
-  fillCards(); renderLab(); renderContracts(); wireStory(); wireKeys(); watchReveal();
+  fillCards(); renderLab(); wireTrial(); renderContracts(); wireStory(); wireKeys(); watchReveal();
   get('/api/bench').then((rows) => { B = benchData(rows); wireBench(); });
   setInterval(() => refresh(false).catch(() => {}), 15000);
 } catch (e) {

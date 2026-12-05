@@ -8,6 +8,7 @@ import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync, rename
 import { dirname } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { createTrial, parseTrial } from './trial.mjs';
 import { createScanner } from './scanner.mjs';
 import { Contract, Interface, JsonRpcProvider, Wallet, formatUnits, getAddress, keccak256, toUtf8Bytes } from 'ethers';
 
@@ -24,6 +25,7 @@ const ACCOUNT_ABI = [
   'function nextPending() view returns (uint256)',
   'function pending(uint256) view returns (uint256 agentId, address payTo, uint128 amount, bytes32 invoiceId, uint8 reason, uint8 status)',
   'function check(uint256,address,uint256,bytes32) view returns (uint8,uint8,uint8)',
+  'error NeedsPQApproval()', 'error PendingPayeeChanged()',
   'function approvePending(uint256)', 'function rejectPending(uint256)', 'function revokeSession(address)',
   'event InvoiceDecision(bytes32 indexed invoiceKey, uint256 indexed agentId, address indexed payTo, uint256 amount, uint8 verdict, uint8 outcome, uint8 reason, address session, uint256 pendingId)',
   'event SessionStrike(address indexed session, uint8 strikes, bool suspended)',
@@ -120,8 +122,10 @@ async function ownerAction(kind, arg) {
     if (STATUS[p0.status] !== 'OPEN') throw new Error(`#${arg} n'est plus en attente (${STATUS[p0.status]})`);
   }
   if (kind === 'approve') {
-    const p = await acct.pending(BigInt(arg));
-    if (REASON[p.reason] === 'CLOSE_MATCH') { // look-alike: ECDSA + ML-DSA-65
+    try {
+      await w.approvePending.staticCall(BigInt(arg));
+    } catch (error) {
+      if (error.revert?.name !== 'NeedsPQApproval') throw error;
       const { stdout } = await run('node', ['owner-op.mjs', '../deployments/44005.json', `${keys}/aevum-testnet.json`, `${keys}/owner-mldsa65.json`, 'APPROVE_PENDING', String(arg)], { cwd: new URL('pq/', ROOT).pathname });
       return { ...JSON.parse(stdout), pq: true };
     }
@@ -133,11 +137,54 @@ async function ownerAction(kind, arg) {
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const trial = process.env.JUDGE_TRIAL_ADDRESS && process.env.JUDGE_RELAYER_KEY && process.env.JUDGE_MAX_GAS_PRICE_WEI
+  ? createTrial({
+      provider, address: getAddress(process.env.JUDGE_TRIAL_ADDRESS), key: process.env.JUDGE_RELAYER_KEY,
+      expectedAccount: dep.guardedAccount, maxGasPrice: process.env.JUDGE_MAX_GAS_PRICE_WEI,
+    })
+  : null;
+
 const json = (res, code, body) => res.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(body, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
 
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/api/trial' && req.method === 'GET') {
+      res.setHeader('cache-control', 'no-store');
+      return json(res, 200, { enabled: !!trial });
+    }
+    if (url.pathname === '/api/trial' && req.method === 'POST') {
+      if (!trial) return json(res, 503, { error: 'Sponsored testnet submissions are unavailable.' });
+      if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+        return json(res, 415, { error: 'Expected JSON.' });
+      }
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+        if ((size += chunk.length) > 1024) return json(res, 413, { error: 'Invoice exceeds the size limit.' });
+        chunks.push(chunk);
+      }
+      let invoice;
+      try {
+        invoice = parseTrial(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      } catch {
+        return json(res, 400, { error: 'Enter a reference, a valid address and a positive amount with up to six decimals.' });
+      }
+      try {
+        const submitted = await trial.submit(invoice);
+        return submitted ? json(res, 202, submitted) : json(res, 429, { error: 'The demo is busy. Try again in a few seconds.' });
+      } catch {
+        return json(res, 503, { error: 'The testnet could not accept the transaction. Try again in a moment.' });
+      }
+    }
+    const trialHash = url.pathname.match(/^\/api\/trial\/(0x[0-9a-fA-F]{64})$/);
+    if (trialHash && trial && req.method === 'GET') {
+      res.setHeader('cache-control', 'no-store');
+      const result = await trial.receipt(trialHash[1]);
+      if (!result) return json(res, 202, { pending: true });
+      if (result.error) return json(res, 422, result);
+      return json(res, 200, { outcome: OUTCOME[result.outcome], verdict: VERDICT[result.verdict], reason: REASON[result.reason] });
+    }
     if (url.pathname === '/api/state') return json(res, 200, { ...(await state()), ownerDemo: !!DEMO });
     if (url.pathname === '/api/events') { res.setHeader('x-events-scanned', String(scanner.status().scanned)); return json(res, 200, scanner.recent()); }
     if (url.pathname === '/api/pending') return json(res, 200, await pendingList());

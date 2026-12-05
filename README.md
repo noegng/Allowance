@@ -54,7 +54,7 @@ allowance env >> my-agent/.env           # ALLOWANCE_ACCOUNT and AGENT_KEY for y
 allowance check --to 0x3aee8F875524127b5bC7A55BeD3E3097786e2458 --amount 0.05   # what would happen (free)
 allowance pay   --to 0x3aee8F875524127b5bC7A55BeD3E3097786e2458 --amount 0.05 --invoice INV-1
 allowance status                         # limits, spending, payments waiting for you
-allowance approve 0                      # or: allowance reject 0
+allowance approve 1                      # use the pending ID printed by status
 ```
 
 **Plug it into your agent (MCP).** Any MCP client gets three tools: `allowance_status`, `allowance_check` (free)

@@ -205,3 +205,29 @@ leaves without a human; a `CLOSE_MATCH` cannot be approved with ECDSA alone; no 
 | Trapped-invoice dataset | ours | generated for this project and a sibling one |
 
 Everything else was written during the build window (16 Nov – 11 Dec 2026).
+
+## Enable sponsored judge transactions
+
+The judge enters a reference, a recipient address and an amount for supplier #0. The relay sends a transaction to
+`InvoiceTrial`, which calls the live account's `check` at inclusion and records the result in `TrialRecorded`.
+The invoice reference is hashed before submission. The recipient, amount and verdict are public. The trial does
+not call `payInvoice` or change the account's balance, session or pending queue.
+
+Deploy the updated GuardedAccount using the existing Aevum deployment procedure and set up its policy and supplier.
+Point the dashboard configuration at the new account and its starting block. The published account is immutable.
+Set `ALLOWANCE_TRIAL_ACCOUNT` to the updated account address and deploy the trial contract from `contracts/`.
+
+```bash
+forge create src/InvoiceTrial.sol:InvoiceTrial --rpc-url https://rpc-test.qday.info \
+  --account aevum-testnet --legacy --broadcast --constructor-args "$ALLOWANCE_TRIAL_ACCOUNT" 0
+```
+
+Set `JUDGE_TRIAL_ADDRESS` to the new trial contract's address, `JUDGE_RELAYER_KEY` to the key of a dedicated
+Aevum faucet-funded signer, and `JUDGE_MAX_GAS_PRICE_WEI` to a testnet gas-price ceiling in wei. Supply the key
+through the dashboard service environment. The signer needs only enough tQDAY for the demo. The dashboard
+allows one in-flight submission per instance, a 15-second cooldown and at most 250,000 gas per submission.
+Run a single dashboard instance for a given relayer. With the judge variables unset, previews are available and
+sponsored submissions are disabled.
+
+After restarting the dashboard, submit a look-alike invoice in **Try it**. The result should read
+**Would hold for approval** while the explorer shows a successful transaction and a `TrialRecorded` event.

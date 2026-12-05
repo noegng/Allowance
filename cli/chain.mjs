@@ -20,6 +20,7 @@ const ACCT = [
   'function sessions(address) view returns (uint48 validUntil, uint8 strikes, bool active)',
   'function pending(uint256) view returns (uint256 agentId, address payTo, uint128 amount, bytes32 invoiceId, uint8 reason, uint8 status)',
   'function nextPending() view returns (uint256)',
+  'error NeedsPQApproval()', 'error PendingPayeeChanged()',
   'function approvePending(uint256)',
   'function rejectPending(uint256)',
 ];
@@ -80,9 +81,13 @@ export function aevum(dep = DEP) {
       const a = new Contract(st.account, ACCT, signer(keys.owner.privateKey));
       const p = await a.pending(BigInt(id));
       if (Number(p.status) !== 1) throw new Error(`payment #${id} is not waiting for you`);
-      if (approve && REASON[Number(p.reason)] === 'CLOSE_MATCH') {
-        // adresse ressemblante : la clé ECDSA seule ne suffit pas, il faut la signature ML-DSA-65
-        return pqOwnerOp(depFor(st.account), keys.owner.privateKey, keys.pq, 'APPROVE_PENDING', [id]);
+      if (approve) {
+        try {
+          await a.approvePending.staticCall(BigInt(id));
+        } catch (error) {
+          if (error.revert?.name !== 'NeedsPQApproval') throw error;
+          return pqOwnerOp(depFor(st.account), keys.owner.privateKey, keys.pq, 'APPROVE_PENDING', [id]);
+        }
       }
       const rc = await (await a[approve ? 'approvePending' : 'rejectPending'](BigInt(id), LEGACY)).wait();
       return { hash: rc.hash, status: rc.status };

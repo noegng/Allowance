@@ -36,7 +36,9 @@ export async function ownerOp(dep, ecdsaKey, mldsaKey, kind, args) {
   const op = encodeOp(kind, args);
   const digest = await acct.pqDigest(op);
   const sig = signDigest(mldsaKey, digest);
-  const tx = await acct.pqExecute(op, mldsaKey.blob, sig, { gasLimit: 4_000_000, type: 0 });
+  const overrides = { gasLimit: 4_000_000, type: 0 };
+  if (kind === 'APPROVE_PENDING') await acct.pqExecute.staticCall(op, mldsaKey.blob, sig, overrides);
+  const tx = await acct.pqExecute(op, mldsaKey.blob, sig, overrides);
   const rc = await tx.wait();
   return { kind, hash: rc.hash, status: rc.status, gasUsed: rc.gasUsed.toString(), block: rc.blockNumber };
 }

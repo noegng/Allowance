@@ -690,3 +690,12 @@ svg.ic-agent .ac{stroke:var(--cob)}
 .phone.in .ph-note{animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 /* the 20 squares the agent paid alone: #bench .grid160 i (grey) outranked .grid160 i.bad, so they never showed red */
 #bench .grid160 i.bad{background:var(--bad)}
+
+.judge-trial { margin-top: 1.5rem; }
+.trial-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; }
+.trial-fields label { display: grid; gap: .35rem; min-width: 0; }
+.trial-fields input { min-width: 0; padding: .6rem; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .4rem; font: inherit; }
+.trial-recipient { grid-column: 1 / -1; }
+.judge-trial .cta { margin-top: 1rem; }
+.judge-trial button:disabled { opacity: .55; cursor: default; }
+.judge-trial [hidden] { display: none; }

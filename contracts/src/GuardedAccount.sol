@@ -118,6 +118,8 @@ contract GuardedAccount is BaseAccount {
     error BadPQSignature();
     error PendingNotOpen();
     error BudgetExceeded();
+    error PendingPayeeChanged();
+    error SessionUnavailable();
 
     constructor(
         IEntryPoint entryPoint_,
@@ -177,6 +179,9 @@ contract GuardedAccount is BaseAccount {
         returns (Outcome outcome, Reason reason)
     {
         _requireFromEntryPoint();
+        Session memory current = sessions[session];
+        if (!current.active || current.strikes >= MAX_STRIKES ||
+            (current.validUntil != 0 && current.validUntil < block.timestamp)) revert SessionUnavailable();
         _rollDay();
         PayeeDirectory.Verdict v;
         (outcome, reason, v) = check(agentId, payTo, amount, invoiceId);
@@ -241,7 +246,6 @@ contract GuardedAccount is BaseAccount {
     /// @notice Approve a payment queued for being over the per-payment cap. A CLOSE_MATCH (look-alike
     ///         address) needs the ML-DSA-65 path: a stolen ECDSA key must not be enough to pay a look-alike.
     function approvePending(uint256 id) external onlyOwnerOrEntryPoint {
-        if (pending[id].reason == Reason.CLOSE_MATCH) revert NeedsPQApproval();
         _approve(id, false);
     }
 
@@ -288,6 +292,12 @@ contract GuardedAccount is BaseAccount {
     function _approve(uint256 id, bool pq) internal {
         Pending storage p = pending[id];
         if (p.status != 1) revert PendingNotOpen();
+        if (!allowedSupplier[p.agentId]) revert PendingPayeeChanged();
+        (PayeeDirectory.Verdict verdict,) = directory.verdict(p.agentId, p.payTo);
+        if (verdict == PayeeDirectory.Verdict.NO_MATCH) revert PendingPayeeChanged();
+        if (!pq && (p.reason == Reason.CLOSE_MATCH || verdict == PayeeDirectory.Verdict.CLOSE_MATCH)) {
+            revert NeedsPQApproval();
+        }
         _rollDay();
         bytes32 key = invoiceKey(p.agentId, p.invoiceId);
         if (paid[key]) revert PendingNotOpen();

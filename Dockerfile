@@ -6,7 +6,7 @@ WORKDIR /app
 COPY deployments ./deployments
 COPY sdk/package.json sdk/userop.mjs ./sdk/
 COPY x402/package.json x402/*.mjs ./x402/
-COPY web/package.json web/server.mjs web/scanner.mjs ./web/
+COPY web/package.json web/server.mjs web/scanner.mjs web/trial.mjs ./web/
 COPY web/public ./web/public
 COPY agent/bench/results ./agent/bench/results
 COPY docker/start.mjs ./docker/start.mjs

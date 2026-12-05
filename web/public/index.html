@@ -90,12 +90,27 @@
 <section class="band rv" id="lab">
   <div class="sec-head">
     <h2 class="split"><span class="kick">Try it yourself</span>Now try to fool it yourself</h2>
-    <p>Pick an invoice. It goes to the real account, which answers what it would do. Nothing is paid.</p>
+    <p>Preview an example or write your own invoice and record the account’s decision on Aevum.</p>
   </div>
   <div class="lab">
     <div class="tricks" id="tricks"></div>
     <div class="desk" id="desk" aria-live="polite"><p class="empty">Pick an invoice on the left.</p></div>
   </div>
+  <form class="panel judge-trial" id="judge-trial">
+    <h3>Submit your own invoice</h3>
+    <p>Change ACME’s recipient or amount and see what the account decides. The demo pays the testnet gas. Only the decision is recorded.</p>
+    <div class="trial-fields">
+      <label>Invoice reference<input name="invoice" required maxlength="80" autocomplete="off"></label>
+      <label>Amount in tUSD8<input name="amount" required value="0.05" inputmode="decimal" pattern="[0-9]{1,6}([.][0-9]{1,6})?"></label>
+      <label class="trial-recipient">Recipient address<input name="payTo" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false" autocomplete="off"></label>
+    </div>
+    <div class="cta">
+      <button class="btn pri" type="submit" disabled>Record verdict on Aevum</button>
+      <button class="btn" type="button" id="trial-lookalike">Use look-alike address</button>
+    </div>
+    <p id="trial-status" role="status">Checking testnet submission availability…</p>
+    <a class="btn" id="trial-receipt" target="_blank" rel="noopener" hidden>Open transaction in explorer</a>
+  </form>
 </section>
 
 <section class="band zone rv" id="limits">

@@ -7,6 +7,7 @@ import {IEntryPoint} from "account-abstraction/interfaces/IEntryPoint.sol";
 import {PackedUserOperation} from "account-abstraction/interfaces/PackedUserOperation.sol";
 import {MessageHashUtils} from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {InvoiceTrial} from "../src/InvoiceTrial.sol";
 import {GuardedAccount} from "../src/GuardedAccount.sol";
 import {PayeeDirectory} from "../src/PayeeDirectory.sol";
 import {IIdentityRegistry} from "../src/interfaces/IIdentityRegistry.sol";
@@ -145,6 +146,61 @@ contract GuardedAccountTest is Test {
         vm.prank(owner.addr);
         acct.approvePending(1);
         assertEq(usd.balanceOf(realPayee), 150e6);
+    }
+
+    function test_pendingApprovalUsesCurrentSupplierAuthorization() public {
+        _pay(realPayee, 150e6, "OLD-SUPPLIER");
+        _pq(GuardedAccount.PQOp.ALLOW_SUPPLIER, abi.encode(supplierId, false));
+
+        vm.expectRevert(GuardedAccount.PendingPayeeChanged.selector);
+        vm.prank(owner.addr);
+        acct.approvePending(1);
+        assertEq(usd.balanceOf(realPayee), 0);
+    }
+
+    function test_pendingApprovalUsesCurrentPayeeVerdict() public {
+        _pay(realPayee, 150e6, "OLD-PAYEE");
+        vm.startPrank(supplier);
+        dir.removePayee(supplierId, realPayee);
+        dir.declarePayee(supplierId, lookalike);
+        vm.stopPrank();
+
+        vm.expectRevert(GuardedAccount.NeedsPQApproval.selector);
+        vm.prank(owner.addr);
+        acct.approvePending(1);
+        assertEq(usd.balanceOf(realPayee), 0);
+
+        vm.prank(supplier);
+        dir.removePayee(supplierId, lookalike);
+        bytes memory op = abi.encode(GuardedAccount.PQOp.APPROVE_PENDING, abi.encode(uint256(1)));
+        bytes memory sig = pqv.fakeSign(pqPk, acct.pqDigest(op));
+        vm.expectRevert(GuardedAccount.PendingPayeeChanged.selector);
+        vm.prank(owner.addr);
+        acct.pqExecute(op, pqPk, sig);
+        assertEq(usd.balanceOf(realPayee), 0);
+    }
+
+    function test_executionRechecksSessionAfterRevocation() public {
+        vm.prank(owner.addr);
+        acct.revokeSession(agent.addr);
+
+        vm.expectRevert(GuardedAccount.SessionUnavailable.selector);
+        vm.prank(address(ep));
+        acct.payInvoice(supplierId, realPayee, 10e6, "REVOKED", agent.addr);
+        assertEq(acct.spentTotal(), 0);
+    }
+
+    function test_trialRecordsActualVerdictWithoutPaying() public {
+        InvoiceTrial trial = new InvoiceTrial(acct, supplierId);
+        vm.expectEmit(true, true, true, true, address(trial));
+        emit InvoiceTrial.TrialRecorded(
+            "JURY", realPayee, address(this), 10e6, GuardedAccount.Outcome.PAID,
+            GuardedAccount.Reason.NONE, PayeeDirectory.Verdict.MATCH
+        );
+        trial.record(realPayee, 10e6, "JURY");
+        assertEq(acct.spentTotal(), 0);
+        assertEq(acct.nextPending(), 0);
+        assertEq(usd.balanceOf(realPayee), 0);
     }
 
     function test_farOverCap_isRefused() public {
