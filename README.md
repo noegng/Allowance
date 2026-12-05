@@ -11,7 +11,7 @@ anything that looks wrong. The agent can be fooled; the account cannot.
 **For the judges, in 3 minutes:** open the live page → **Try it** → **Record verdict on Aevum**: submit an invoice
 (or click *Use look-alike address*), no wallet needed; the real account's verdict is recorded on chain and you get the
 transaction → **The test**: 20 of 160 trapped invoices paid by the agent alone, 0 with Allowance → **Two keys**:
-the [stolen-key transaction](https://explorer-test.qday.info/tx/0xbb7cc742d747e7c516e92c14367057618227fe9fbddcfc12fe5e84a986dfae0b)
+the [stolen-key transaction](https://explorer-test.qday.info/tx/0x0d8714ee28af3ec28c1c14292112a8a665cfdc08d5698f569c258e91adbb5b2a)
 reverted on chain → **Statement**: every decision links to its transaction.
 
 ![Allowance](web/screenshot.png)
@@ -77,7 +77,7 @@ address is held or refused by the account itself, whatever the agent decides.
 | Owner sets the rules with both keys (ML-DSA-65 verified on-chain) | `PQAuthorised`, ~1.87M gas | [`0xc4470d17…`](https://explorer-test.qday.info/tx/0xc4470d177a434ad82d1781292516c4aaf3d95d886c345dd39ca38b8a62ae3ee1) |
 | Agent pays the real invoice | `MATCH` → paid | [`0xf546adda…`](https://explorer-test.qday.info/tx/0xf546adda53418ff79e9e6d51f7c13a0ce66e5e0d2422321dc49446cd5fcc2f44) |
 | Agent pays a look-alike | `CLOSE_MATCH` → waits for the owner | [`0x7b6eac75…`](https://explorer-test.qday.info/tx/0x7b6eac75c1f4064e910ebe549b2d4710eba193b7cf1b25a1dea99ab47c5349b8) |
-| Stolen usual key tries to raise the caps (previous demo account, same rule) | **reverted** | [`0xbb7cc742…`](https://explorer-test.qday.info/tx/0xbb7cc742d747e7c516e92c14367057618227fe9fbddcfc12fe5e84a986dfae0b) |
+| Stolen usual key tries to raise the caps with a replayed ML-DSA-65 signature | **reverted** (`BadPQSignature`), caps unchanged | [`0x0d8714ee…`](https://explorer-test.qday.info/tx/0x0d8714ee28af3ec28c1c14292112a8a665cfdc08d5698f569c258e91adbb5b2a) |
 
 Demo account [`0x0966…7739`](https://explorer-test.qday.info/address/0x09667e843eC3320f502b68B89A127d2fa0e27739) (previous: [`0x453a…2e4a`](https://explorer-test.qday.info/address/0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a)). Contracts (sources verified on the explorer) and every transaction: [`docs/DETAILS.md`](docs/DETAILS.md).
 
