@@ -17,7 +17,7 @@ gets `PAID`: [receipt on the Aevum explorer](https://explorer-test.qday.info/tx/
 transaction → [**What if the address change were legitimate?**](https://allowance-tau.vercel.app/#exception) ACME's real
 change, resolved on chain, with the owner's decision sheet → **The test**: on 160 synthetic invoices, Claude Haiku 5.5 without the registry proposed 20 rule-breaking payments; the account executed 0 → **Two keys**:
 the [stolen-key transaction](https://explorer-test.qday.info/tx/0x0d8714ee28af3ec28c1c14292112a8a665cfdc08d5698f569c258e91adbb5b2a)
-reverted on chain → **Statement**: every decision links to its transaction.
+reverted on chain → **Statement**: every payment the agent submitted links to its transaction.
 
 ![Allowance](web/screenshot.png)
 
@@ -35,7 +35,7 @@ there for the agent that is not given it, or is fooled anyway.
 ## How it works
 
 - **Verification of Payee, on-chain.** Each supplier declares, under its ERC-8004 identity, the addresses it is paid on.
-  Before any payment the account asks: `MATCH` pays, `CLOSE_MATCH` (a look-alike address) waits for you, `NO_MATCH` is refused.
+  Before any payment the account asks: `MATCH` confirms the address is the supplier's (the account then checks duplicates and limits before paying), `CLOSE_MATCH` (a look-alike address) waits for you, `NO_MATCH` is refused.
 - **An agent that cannot overspend.** An ERC-4337 account; the agent's session key can only pay invoices, within caps per
   invoice, per day and in total, each invoice once. Three suspicious requests suspend it.
 - **Two keys for the owner, one of them post-quantum.** Raising limits, adding suppliers or approving a look-alike needs
@@ -172,4 +172,5 @@ and the QDay mainnet builders programme.
 [`docs/DETAILS.md`](docs/DETAILS.md): architecture, the post-quantum verifier and the two Aevum fixes it needed,
 reproducing the demo, tests (54 Foundry, including the bench replay, + JS), notes for builders on Aevum, limitations and third-party code
 (ZKNox ML-DSA verifier, ERC-8004 registries, eth-infinitism account abstraction, all MIT/GPL).
-Testnet prototype, not audited.
+**License:** MIT for this project's code ([`LICENSE`](LICENSE)); third-party code keeps its own license and notices
+([list](docs/DETAILS.md#third-party-code)). Testnet prototype, not audited.

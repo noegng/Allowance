@@ -205,7 +205,7 @@ leaves without a human; a `CLOSE_MATCH` cannot be approved with ECDSA alone; no 
 | Prompt injection, fake invoices | The account does not read the invoice text: whatever the agent was told, a payee that is not declared is `NO_MATCH` and refused, a look-alike is `CLOSE_MATCH` and held |
 | Review and approval | Held payments wait in the account; the owner approves or rejects them (`allowance approve`, `reject`); approving a look-alike also needs the ML-DSA-65 key |
 | Instant revocation | `revokeSession` needs the owner's ECDSA key only (lowering privileges stays cheap); three suspicious requests suspend the session on their own |
-| Audit trail | Every decision is an `InvoiceDecision` event with its reason; the live page's statement links each one to its transaction |
+| Audit trail | Every payment the agent submits ends in an `InvoiceDecision` event with its reason (read-only checks leave no trace); the live page's statement links each one to its transaction |
 | Async confirmations, retries | The SDK waits for the bundler's receipt (polled every 2 s); the x402 supplier answers `202` when a payment is held, with the pending id; x402 requirements carry `maxTimeoutSeconds` (300 s) |
 
 ## Limitations
@@ -225,7 +225,9 @@ leaves without a human; a `CLOSE_MATCH` cannot be approved with ECDSA alone; no 
 | `@noble/post-quantum`, `ethers`, `@anthropic-ai/sdk`, `zod` | MIT / Apache-2.0 | signer, clients, agent |
 | Trapped-invoice dataset | ours | generated for this project and a sibling one |
 
-Everything else was written during the build window (16 Nov – 11 Dec 2026).
+Everything else was written during the build window (16 Nov – 11 Dec 2026) and is released under the MIT license
+([`LICENSE`](../LICENSE)). Third-party code keeps its own license and notices: [`pq/zknox/LICENSE`](../pq/zknox/LICENSE),
+[`contracts/src/vendor/zknox/LICENSE`](../contracts/src/vendor/zknox/LICENSE), and those of the Foundry submodules and npm packages above.
 
 ## Enable sponsored judge transactions
 
