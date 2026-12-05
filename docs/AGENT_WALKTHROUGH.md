@@ -78,7 +78,7 @@ the cap are (three suspend it).
 
 ## 4. A real agent through the same server (recorded)
 
-The whole run below was recorded live: [`docs/evidence/mcp-walkthrough/`](evidence/mcp-walkthrough/) holds the
+Video of this run (51 s): https://youtu.be/MnvIRtqCznI. The whole run below was recorded live: [`docs/evidence/mcp-walkthrough/`](evidence/mcp-walkthrough/) holds the
 asciicast with real timestamps (`mcp-walkthrough.cast`, plain text in `mcp-walkthrough.txt`) and the scripts that
 produced it (`driver.sh`, `raw.mjs`, `fmt.mjs`, which only prints the agent's tool calls and the account's answers).
 
