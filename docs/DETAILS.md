@@ -15,11 +15,13 @@ Everything the [README](../README.md) leaves out: contracts and every on-chain t
 
 ## Live on Aevum testnet
 
-Explorer: `https://explorer-test.qday.info`. Sources of the first four contracts below (account, directory, ML-DSA-65 verifier, paymaster) are **verified on the explorer**.
+Explorer: `https://explorer-test.qday.info`. Sources of the account, directory, ML-DSA-65 verifier, paymaster and InvoiceTrial are **verified on the explorer**.
 
 | Contract | Address |
 |---|---|
-| GuardedAccount (ERC-4337 v0.7) | [`0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a`](https://explorer-test.qday.info/address/0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a) |
+| GuardedAccount (ERC-4337 v0.7), demo account since 5 Dec | [`0x09667e843eC3320f502b68B89A127d2fa0e27739`](https://explorer-test.qday.info/address/0x09667e843eC3320f502b68B89A127d2fa0e27739) |
+| InvoiceTrial (records the live page's verdicts on chain) | [`0x18c023bD3424F138d17B18298C903461cA43241B`](https://explorer-test.qday.info/address/0x18c023bD3424F138d17B18298C903461cA43241B) |
+| Previous demo account (proofs in the second table below) | [`0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a`](https://explorer-test.qday.info/address/0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a) |
 | PayeeDirectory (Verification of Payee) | [`0x2ca2d23e1204eeaB9751d81E96E7C339Bf9e7669`](https://explorer-test.qday.info/address/0x2ca2d23e1204eeaB9751d81E96E7C339Bf9e7669) |
 | ML-DSA-65 verifier (ZKNox, ported to Aevum) | [`0xf4392Bb1c1D22421BfDA47E4063069263f3f65f6`](https://explorer-test.qday.info/address/0xf4392Bb1c1D22421BfDA47E4063069263f3f65f6) |
 | TUSD8Paymaster | [`0x8a33919ec8020134D82b32a48EDE321D58982180`](https://explorer-test.qday.info/address/0x8a33919ec8020134D82b32a48EDE321D58982180) |
@@ -28,7 +30,19 @@ Explorer: `https://explorer-test.qday.info`. Sources of the first four contracts
 
 All addresses: [`deployments/44005.json`](../deployments/44005.json).
 
-**What happened on-chain** (every row is a real transaction):
+**Current demo account** (`0x0966…7739`, same code as the previous one plus the fix below):
+
+| Scene | Result | Tx |
+|---|---|---|
+| Owner sets the caps, allows the supplier, opens the agent's session: each signed ECDSA + **ML-DSA-65**, verified on-chain | applied | [`0xc4470d17…`](https://explorer-test.qday.info/tx/0xc4470d177a434ad82d1781292516c4aaf3d95d886c345dd39ca38b8a62ae3ee1) [`0xd16829d9…`](https://explorer-test.qday.info/tx/0xd16829d9ea90cad9b316211fde79b2c15d194eaac3bbb91ab2d299bd47dbff62) [`0x7703ab85…`](https://explorer-test.qday.info/tx/0x7703ab85333d11a6d8c005314eb37d204a43f50ed1ebdf09841755f561c7b98d) |
+| Agent pays the real invoice (session key → QDay bundler → paymaster in tUSD8) | `MATCH` → paid | [`0xf546adda…`](https://explorer-test.qday.info/tx/0xf546adda53418ff79e9e6d51f7c13a0ce66e5e0d2422321dc49446cd5fcc2f44) |
+| Agent pays a look-alike address | `CLOSE_MATCH` → waits for the owner (left open on purpose) | [`0x7b6eac75…`](https://explorer-test.qday.info/tx/0x7b6eac75c1f4064e910ebe549b2d4710eba193b7cf1b25a1dea99ab47c5349b8) |
+| A visitor submits a look-alike invoice on the live page (no wallet, relayed) | `TrialRecorded`: would hold for approval | [`0xaada22ae…`](https://explorer-test.qday.info/tx/0xaada22aed96d448ef5ab3af2813ba4dd8b57734c54ededfa6864307feb091677) |
+
+Fix in this account: approving a pending payment re-checks the payee at that moment (supplier still allowed, address
+not `NO_MATCH`; a look-alike always needs ML-DSA-65), and a revoked, suspended or expired session can no longer pay.
+
+**Previous demo account** (`0x453a…2e4a`, every row is a real transaction):
 
 | Scene | Result | Tx |
 |---|---|---|
@@ -216,6 +230,7 @@ not call `payInvoice` or change the account's balance, session or pending queue.
 Deploy the updated GuardedAccount using the existing Aevum deployment procedure and set up its policy and supplier.
 Point the dashboard configuration at the new account and its starting block. The published account is immutable.
 Set `ALLOWANCE_TRIAL_ACCOUNT` to the updated account address and deploy the trial contract from `contracts/`.
+Live since 5 Dec: account [`0x09667e843eC3320f502b68B89A127d2fa0e27739`](https://explorer-test.qday.info/address/0x09667e843eC3320f502b68B89A127d2fa0e27739), InvoiceTrial [`0x18c023bD3424F138d17B18298C903461cA43241B`](https://explorer-test.qday.info/address/0x18c023bD3424F138d17B18298C903461cA43241B).
 
 ```bash
 forge create src/InvoiceTrial.sol:InvoiceTrial --rpc-url https://rpc-test.qday.info \
