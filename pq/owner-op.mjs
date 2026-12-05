@@ -4,9 +4,10 @@
 // KIND : SET_POLICY perPayment daily total | ALLOW_SUPPLIER agentId true|false | OPEN_SESSION key validUntil
 //        APPROVE_PENDING id | WITHDRAW to amount | SET_OWNER addr | SET_PQ_KEY hash
 // Les fichiers de clés restent hors du repo. Imprime le hash de la tx et le gas.
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { AbiCoder, Contract, JsonRpcProvider, Wallet } from 'ethers';
 import { signDigest } from './cli.mjs';
+import { fileURLToPath } from 'node:url';
 
 const KINDS = ['SET_POLICY', 'ALLOW_SUPPLIER', 'OPEN_SESSION', 'APPROVE_PENDING', 'WITHDRAW', 'SET_OWNER', 'SET_PQ_KEY'];
 const TYPES = {
@@ -43,7 +44,7 @@ export async function ownerOp(dep, ecdsaKey, mldsaKey, kind, args) {
   return { kind, hash: rc.hash, status: rc.status, gasUsed: rc.gasUsed.toString(), block: rc.blockNumber };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
   const [depFile, ecdsaFile, mldsaFile, kind, ...args] = process.argv.slice(2);
   const dep = JSON.parse(readFileSync(depFile, 'utf8'));
   const ecdsa = JSON.parse(readFileSync(ecdsaFile, 'utf8')).data[0].private_key;

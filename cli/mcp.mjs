@@ -3,7 +3,7 @@
 // Il ne lit que la clé de session de l'agent (agent.json) et l'adresse du compte (account.json) : jamais les clés
 // du propriétaire. Approuver, rejeter, changer les limites reste au propriétaire (allowance approve | reject).
 //   claude mcp add allowance -- node /chemin/vers/allowance/cli/mcp.mjs [--name default]
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { parseArgs } from 'node:util';
@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { parseUsd, formatUsd } from './core.mjs';
+import { fileURLToPath } from 'node:url';
 
 const usd = (v) => `$${formatUsd(v)}`;
 const reply = (t) => ({ content: [{ type: 'text', text: t }] });
@@ -83,7 +84,7 @@ export function buildServer({ dir, chain }) {
   return server;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
   const { values: o } = parseArgs({ options: { name: { type: 'string', default: 'default' } } });
   const dir = join(process.env.ALLOWANCE_HOME ?? join(homedir(), '.allowance'), o.name);
   const { aevum } = await import('./chain.mjs');

@@ -5,10 +5,11 @@
 //   node cli.mjs keyhash <fichier.json>         keccak256 du blob, à enregistrer dans le compte
 //   node cli.mjs sign <fichier.json> <0xmsg>    signature FIPS 204 (3 309 o), contexte vide
 // Sortie : JSON sur stdout. Les messages signés sont les digests de 32 o calculés par le contrat.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { keccak256 } from 'ethers';
 import { keygen, sign, verify, publicKeyToBlob65, hexToBytes, bytesToHex } from './zknox/mldsa65.js';
+import { fileURLToPath } from 'node:url';
 
 export function makeKey(seed = randomBytes(32)) {
   const { publicKey, secretKey } = keygen(Uint8Array.from(seed));
@@ -46,4 +47,4 @@ async function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });
+if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) main().catch((e) => { console.error(e.message); process.exit(1); });
