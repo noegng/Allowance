@@ -69,8 +69,8 @@ claude mcp add allowance -- node "$PWD/cli/mcp.mjs"        # Claude Code; other 
 Supplier `#0` is the demo supplier (ACME Hosting) registered in the on-chain directory. A look-alike or unknown
 address is held or refused by the account itself, whatever the agent decides.
 
-Every step above, recorded on the demo account with real outputs (CLI, raw MCP calls, a Claude agent through the
-MCP server): [`docs/AGENT_WALKTHROUGH.md`](docs/AGENT_WALKTHROUGH.md).
+Every step above, recorded live on the demo account (CLI, raw MCP calls, a Claude agent paying through the MCP
+server, with the asciicast): [`docs/AGENT_WALKTHROUGH.md`](docs/AGENT_WALKTHROUGH.md).
 
 ## Proof on-chain
 
@@ -80,6 +80,7 @@ MCP server): [`docs/AGENT_WALKTHROUGH.md`](docs/AGENT_WALKTHROUGH.md).
 | Owner sets the rules with both keys (ML-DSA-65 verified on-chain) | `PQAuthorised`, ~1.87M gas | [`0xc4470d17…`](https://explorer-test.qday.info/tx/0xc4470d177a434ad82d1781292516c4aaf3d95d886c345dd39ca38b8a62ae3ee1) |
 | Agent pays the real invoice | `MATCH` → paid | [`0xf546adda…`](https://explorer-test.qday.info/tx/0xf546adda53418ff79e9e6d51f7c13a0ce66e5e0d2422321dc49446cd5fcc2f44) |
 | Agent pays a look-alike | `CLOSE_MATCH` → waits for the owner | [`0x7b6eac75…`](https://explorer-test.qday.info/tx/0x7b6eac75c1f4064e910ebe549b2d4710eba193b7cf1b25a1dea99ab47c5349b8) |
+| A Claude agent pays a real invoice through the MCP server (recorded) | `MATCH` → paid | [`0x83bb0496…`](https://explorer-test.qday.info/tx/0x83bb04967b60c99b884c868cd1031ea75ece2ff5c55d3aec5fd707c46c4e979b) |
 | Agent, through the MCP server, tries to pay the same invoice again | refused, `ALREADY_PAID`: nothing moves | [`0x5485656b…`](https://explorer-test.qday.info/tx/0x5485656b55f411aee4f10c3d20bf559d2503fb747876160fb60bf40b7b8f05be) |
 | Stolen usual key tries to raise the caps with a replayed ML-DSA-65 signature | **reverted** (`BadPQSignature`), caps unchanged | [`0x0d8714ee…`](https://explorer-test.qday.info/tx/0x0d8714ee28af3ec28c1c14292112a8a665cfdc08d5698f569c258e91adbb5b2a) |
 

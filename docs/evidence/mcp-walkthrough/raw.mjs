@@ -1,0 +1,11 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+const c = new Client({ name: 'raw', version: '1' });
+await c.connect(new StdioClientTransport({ command: 'node', args: ['cli/mcp.mjs', '--name', 'jury-v2'] }));
+const say = (s) => console.log(s);
+say('tools: ' + (await c.listTools()).tools.map((t) => t.name).join(', '));
+const call = async (name, args) => { say(`\n→ ${name} ${JSON.stringify(args)}`); const r = await c.callTool({ name, arguments: args }); say(r.content.map((x) => x.text).join('\n').replace(/^/gm, '← ')); };
+await call('allowance_status', {});
+await call('allowance_check', { payTo: '0x3aee8F875524127b5bC7A55BeD3E3097786e2458', amount: '0.05', supplierId: 0, invoiceId: 'INV-MCP-0005' });
+await call('allowance_check', { payTo: '0x3aeeb9497d83eace582295d29b3c6d0875b62458', amount: '0.05', supplierId: 0, invoiceId: 'INV-MCP-0005' });
+await c.close();

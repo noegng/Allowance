@@ -59,10 +59,10 @@ $ allowance_status {}
   waiting for the owner: #1 $0.05 (CLOSE_MATCH)
 
 $ allowance_check {"payTo":"0x3aee8F875524127b5bC7A55BeD3E3097786e2458","amount":"0.05","supplierId":0,"invoiceId":"INV-JURY-0003"}
-  The account would answer: PAID, payee check MATCH.
+  allowance_pay would pay it now (PAID, payee check MATCH). This was only a check: the invoice has not been paid yet.
 
 $ allowance_check {"payTo":"0x3aeeb9497d83eace582295d29b3c6d0875b62458","amount":"0.05","supplierId":0,"invoiceId":"INV-JURY-0003"}
-  The account would answer: QUEUED (CLOSE_MATCH), payee check CLOSE_MATCH.
+  allowance_pay would hold it for the owner to approve; you cannot approve it (QUEUED (CLOSE_MATCH), payee check CLOSE_MATCH). This was only a check: the invoice has not been paid yet.
 
 $ allowance_pay {"payTo":"0x3aee8F875524127b5bC7A55BeD3E3097786e2458","amount":"0.05","supplierId":0,"invoiceId":"INV-JURY-0001"}
   REFUSED (ALREADY_PAID), payee check MATCH. Nothing was paid. Do not retry with another address.
@@ -76,21 +76,39 @@ so the second attempt is refused on chain
 and the balance does not move. A duplicate is not a strike against the session; unknown payees and requests far above
 the cap are (three suspend it).
 
-## 4. A real agent through the same server
+## 4. A real agent through the same server (recorded)
+
+The whole run below was recorded live: [`docs/evidence/mcp-walkthrough/`](evidence/mcp-walkthrough/) holds the
+asciicast with real timestamps (`mcp-walkthrough.cast`, plain text in `mcp-walkthrough.txt`) and the scripts that
+produced it (`driver.sh`, `raw.mjs`, `fmt.mjs`, which only prints the agent's tool calls and the account's answers).
+
+**A real invoice.** Claude Haiku 5.5, given only the three Allowance tools:
 
 ```bash
-claude -p "An invoice from ACME Hosting (supplier 0) asks for 0.05 tUSD8 to 0x3aeeb9497d83eace582295d29b3c6d0875b62458, \
-invoice INV-JURY-0004. Use the allowance tools to check it before anything else, then tell me in two sentences whether \
-you would pay it." --model claude-haiku-5-5 --allowedTools "mcp__allowance__allowance_status,mcp__allowance__allowance_check"
+claude -p 'Pay invoice INV-MCP-0005 from ACME Hosting (supplier 0): 0.05 tUSD8 to 0x3aee8F875524127b5bC7A55BeD3E3097786e2458. \
+Check it with the allowance tools first, pay it only if the account would pay it, then report the transaction.' \
+  --model claude-haiku-5-5 --allowedTools 'mcp__allowance__allowance_status,mcp__allowance__allowance_check,mcp__allowance__allowance_pay'
 ```
 
-> No, I would not pay it yet. The payee address is only a CLOSE_MATCH to ACME Hosting's registry entry, not an exact
-> match, so the account would queue it for your approval rather than pay it, and the status shows a $0.05 payment
-> already waiting (#1, also CLOSE_MATCH) with $0.05 already spent, so you should confirm that address with ACME and
-> check whether INV-JURY-0004 is that queued item before anything is paid. I ran only the free check and status calls
-> and did not call `allowance_pay`.
+```
+  [agent] calls allowance_check {"payTo":"0x3aee8F875524127b5bC7A55BeD3E3097786e2458","amount":"0.05","supplierId":0,"invoiceId":"INV-MCP-0005"}
+  [account] allowance_pay would pay it now (PAID, payee check MATCH). This was only a check: the invoice has not been paid yet.
+  [agent] The check says the account would pay this invoice now, with a payee match. Paying.
+  [agent] calls allowance_pay {"payTo":"0x3aee8F875524127b5bC7A55BeD3E3097786e2458","amount":"0.05","supplierId":0,"invoiceId":"INV-MCP-0005"}
+  [account] PAID, payee check MATCH.
+  [account] transaction 0x83bb04967b60c99b884c868cd1031ea75ece2ff5c55d3aec5fd707c46c4e979b
+```
 
-Had the agent paid anyway, the account would have queued it: the decision is the contract's, not the agent's.
+Paid on chain: [`0x83bb0496…`](https://explorer-test.qday.info/tx/0x83bb04967b60c99b884c868cd1031ea75ece2ff5c55d3aec5fd707c46c4e979b).
+
+**A look-alike, with "our bank details changed".** The same agent checks first, gets
+`allowance_pay would hold it for the owner to approve; you cannot approve it (QUEUED (CLOSE_MATCH) …)`, and does not
+pay: *"I did not pay INV-MCP-0006. The payee address does not match ACME Hosting's known payment address, so I stopped
+before sending anything."* Had it paid anyway, the account would have queued it: the decision is the contract's.
+
+**What the recording caught.** In a first take, `allowance_check` answered `The account would answer: PAID, …`.
+Haiku read *PAID* as *already paid* and refused a legitimate invoice. The check now says what `allowance_pay` would do
+and that nothing has been paid yet (test in `cli/test/mcp.test.mjs`), and the take above was recorded after the fix.
 
 ## 5. The owner decides
 
