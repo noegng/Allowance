@@ -19,9 +19,9 @@ Explorer: `https://explorer-test.qday.info`. Sources of the account, directory, 
 
 | Contract | Address |
 |---|---|
-| GuardedAccount (ERC-4337 v0.7), demo account since 5 Dec | [`0x09667e843eC3320f502b68B89A127d2fa0e27739`](https://explorer-test.qday.info/address/0x09667e843eC3320f502b68B89A127d2fa0e27739) |
-| InvoiceTrial (records the live page's verdicts on chain) | [`0x18c023bD3424F138d17B18298C903461cA43241B`](https://explorer-test.qday.info/address/0x18c023bD3424F138d17B18298C903461cA43241B) |
-| Previous demo account (proofs in the second table below) | [`0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a`](https://explorer-test.qday.info/address/0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a) |
+| GuardedAccount (ERC-4337 v0.7), demo account since 5 Dec evening | [`0xB0B90911AA24f5a09dd70817069CF219D4483229`](https://explorer-test.qday.info/address/0xB0B90911AA24f5a09dd70817069CF219D4483229) |
+| InvoiceTrial (records the live page's verdicts on chain) | [`0x8f988C274063A6B1D0b9F80A49d52fa44c3b1187`](https://explorer-test.qday.info/address/0x8f988C274063A6B1D0b9F80A49d52fa44c3b1187) |
+| Previous demo accounts (proofs in the tables below) | [`0x09667e843eC3320f502b68B89A127d2fa0e27739`](https://explorer-test.qday.info/address/0x09667e843eC3320f502b68B89A127d2fa0e27739), [`0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a`](https://explorer-test.qday.info/address/0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a) |
 | PayeeDirectory (Verification of Payee) | [`0x2ca2d23e1204eeaB9751d81E96E7C339Bf9e7669`](https://explorer-test.qday.info/address/0x2ca2d23e1204eeaB9751d81E96E7C339Bf9e7669) |
 | ML-DSA-65 verifier (ZKNox, ported to Aevum) | [`0xf4392Bb1c1D22421BfDA47E4063069263f3f65f6`](https://explorer-test.qday.info/address/0xf4392Bb1c1D22421BfDA47E4063069263f3f65f6) |
 | TUSD8Paymaster | [`0x8a33919ec8020134D82b32a48EDE321D58982180`](https://explorer-test.qday.info/address/0x8a33919ec8020134D82b32a48EDE321D58982180) |
@@ -30,7 +30,33 @@ Explorer: `https://explorer-test.qday.info`. Sources of the account, directory, 
 
 All addresses: [`deployments/44005.json`](../deployments/44005.json).
 
-**Current demo account** (`0x0966…7739`, same code as the previous one plus the fix below):
+**Current demo account** (`0xB0B9…3229`): a supplier's newly declared address waits for the owner the first time it is used.
+Raw log of the run: [`docs/evidence/new-address/run.log`](evidence/new-address/run.log); every step below is a real transaction.
+
+| Scene | Result | Tx |
+|---|---|---|
+| Owner sets the caps, allows ACME (its addresses declared at that moment are accepted), opens the agent's session: each signed ECDSA + **ML-DSA-65** | `PQAuthorised` ×3, ~1.83-1.87M gas each | [`0x46162fdb…`](https://explorer-test.qday.info/tx/0x46162fdb7dc92f257a2796c0d01eb5b2fcdcd7b63327df704cf6ff69c526a416) [`0x688509ee…`](https://explorer-test.qday.info/tx/0x688509ee2d0eed530c51a0c5f143ca500cd0a5bb9b245387f956b057e8b244c0) [`0x116aa345…`](https://explorer-test.qday.info/tx/0x116aa3454c20964d0cc88a3ad347506ccfb0de3b26c9eef7ca1fdfed91560bf7) |
+| Agent pays an address nobody declared | `NO_MATCH` → refused, one strike | [`0x987ae2b6…`](https://explorer-test.qday.info/tx/0x987ae2b621bc26d60f1a6989a8646baeb2d01213042107dcc3414acf0b2f1c52) |
+| Same invoice again | `MATCH` → refused, `ALREADY_PAID` | [`0x45dba829…`](https://explorer-test.qday.info/tx/0x45dba829a7f1472b36a39eb00e73f796bb4e7db86f5ec27bc68fef5bf9cc63ea) |
+| Agent pays a look-alike of ACME's address | `CLOSE_MATCH` → waits for the owner (left open on purpose) | [`0x9f837ce4…`](https://explorer-test.qday.info/tx/0x9f837ce4cde77f4a691deb53e58459e43fbfe06a5743b1f426c3f40513f3fabc) |
+| **Stolen ECDSA key** tries to raise the caps to 1,000,000 tUSD8 with the owner's real ML-DSA-65 public key and a replayed signature | **reverted** `BadPQSignature()`, caps and PQ nonce unchanged | [`0x52e86ab7…`](https://explorer-test.qday.info/tx/0x52e86ab7f9c6f2b92013c618bf1d6be4814205b6c15dd1b996ec9aebd1a78fac) |
+| A visitor submits a look-alike invoice on the live page (no wallet, relayed) | `TrialRecorded`: would hold for approval | [`0x128fae66…`](https://explorer-test.qday.info/tx/0x128fae66e75f44a7549de28ffd3e70a0030154b056866fe29f2d413a93a80dab) |
+
+### A supplier changes its address
+
+| Step | Result | Tx |
+|---|---|---|
+| 1) agent pays ACME's November invoice to its usual address | `MATCH` → paid | [`0xf5a84b9a…`](https://explorer-test.qday.info/tx/0xf5a84b9ae0ed9f5a25a83330b716a604b3070fb394a25e76f1fe819c35183874) |
+| 2) ACME declares a new wallet `0x0769…9002` with its ERC-8004 identity key | `PayeeDeclared` | [`0x719acade…`](https://explorer-test.qday.info/tx/0x719acade8d48af23567e6e5bf571bdfa8e8b2e4f15216cfabbdd5022a9741cd1) |
+| 3) agent presents December's invoice to the new wallet | `MATCH`, but not accepted yet → `QUEUED`, `NEW_PAYEE_ADDRESS`, pending #1; no strike | [`0x63d28e35…`](https://explorer-test.qday.info/tx/0x63d28e35be96cfddec5aec4e27f2f3a6580540390ab5f7d74a547aca22725032) |
+| 3b) owner tries `approvePending(1)` with the usual key alone (static call) | reverts `NeedsPQApproval()` (`0x55b25dfb`) | — |
+| 4) owner checks the 40 characters ACME read out on the phone, approves #1 with both keys | `PQAuthorised` (`APPROVE_PENDING`), 1.92M gas: paid, `PayeeAccepted` | [`0xaede9bce…`](https://explorer-test.qday.info/tx/0xaede9bce5836680942953fe8206ba17e3d42d208560f81a1fb44c8c701b8318d) |
+| 5) January's invoice to the new wallet | `MATCH` → paid directly | [`0x28d834f5…`](https://explorer-test.qday.info/tx/0x28d834f56946c8d10950041788ca2004c45af67ad7344647dc7e6532bf2611ee) |
+
+To run this scene, ACME first removed `0x0769…9002` (declared during the scene on the previous account,
+[`0x33dd6cbc…`](https://explorer-test.qday.info/tx/0x33dd6cbcb3897f35c2643849bf127a61e8a7e282d3d0b23b9f797f89c258501c)) so that it was declared only after the owner allowed ACME.
+
+**Previous demo account** (`0x0966…7739`, until 5 Dec evening, before the new-address rule; its 0.35 tUSD8 moved by ML-DSA-65 `WITHDRAW` [`0xf3e80a62…`](https://explorer-test.qday.info/tx/0xf3e80a627b384866c9713c6d4fc017254be25f7614fbbbfdeebe5b806c68148d)):
 
 | Scene | Result | Tx |
 |---|---|---|
@@ -49,7 +75,7 @@ All addresses: [`deployments/44005.json`](../deployments/44005.json).
 Fix in this account: approving a pending payment re-checks the payee at that moment (supplier still allowed, address
 not `NO_MATCH`; a look-alike always needs ML-DSA-65), and a revoked, suspended or expired session can no longer pay.
 
-**Previous demo account** (`0x453a…2e4a`, every row is a real transaction):
+**Earlier demo account** (`0x453a…2e4a`, every row is a real transaction):
 
 | Scene | Result | Tx |
 |---|---|---|
@@ -174,7 +200,7 @@ template in [`agent/.env.example`](../agent/.env.example)):
 ## Tests
 
 ```bash
-cd contracts && forge test        # 54 tests, including 3 with the real ML-DSA-65 verifier and signer (vm.ffi) and the bench replay
+cd contracts && forge test        # 76 tests, including 3 with the real ML-DSA-65 verifier and signer (vm.ffi) and the bench replay
 cd pq && npm test                 # signer
 cd x402 && npm test               # scheme: a UserOperation paying another address or amount, a foreign signature, altered terms
 cd sdk && ONLINE=1 npm test     # local userOpHash = EntryPoint.getUserOpHash on Aevum
@@ -182,7 +208,7 @@ cd sdk && ONLINE=1 npm test     # local userOpHash = EntryPoint.getUserOpHash on
 
 Security invariants, each with at least one test: the session key can only call `payInvoice` and must name itself;
 a revoked, expired or suspended session cannot validate; an invoice is paid at most once; nothing above the caps
-leaves without a human; a `CLOSE_MATCH` cannot be approved with ECDSA alone; no function moves funds out except
+leaves without a human; a `CLOSE_MATCH` cannot be approved with ECDSA alone; a supplier's address declared after the owner allowed it is held on first use and needs both keys; no function moves funds out except
 `payInvoice` (rules) and `WITHDRAW` (ML-DSA-65); an ML-DSA signature is bound to the nonce, the account, the chain and the operation.
 
 ## Notes from building on Aevum
@@ -203,7 +229,7 @@ leaves without a human; a `CLOSE_MATCH` cannot be approved with ECDSA alone; no 
 | Session expiry | Each session has a `validUntil`, enforced by the EntryPoint through the validation data; `allowance init` opens it for 30 days |
 | Spending caps against a compromised key | Caps per invoice, per day and in total, checked in the account before any transfer; each invoice id is paid once (`ALREADY_PAID`) |
 | Prompt injection, fake invoices | The account does not read the invoice text: whatever the agent was told, a payee that is not declared is `NO_MATCH` and refused, a look-alike is `CLOSE_MATCH` and held |
-| Review and approval | Held payments wait in the account; the owner approves or rejects them (`allowance approve`, `reject`); approving a look-alike also needs the ML-DSA-65 key |
+| Review and approval | Held payments wait in the account; the owner approves or rejects them (`allowance approve`, `reject`); approving a look-alike or a supplier's new address also needs the ML-DSA-65 key |
 | Instant revocation | `revokeSession` needs the owner's ECDSA key only (lowering privileges stays cheap); three suspicious requests suspend the session on their own |
 | Audit trail | Every payment the agent submits ends in an `InvoiceDecision` event with its reason (read-only checks leave no trace); the live page's statement links each one to its transaction |
 | Async confirmations, retries | The SDK waits for the bundler's receipt (polled every 2 s); the x402 supplier answers `202` when a payment is held, with the pending id; x402 requirements carry `maxTimeoutSeconds` (300 s) |
@@ -212,6 +238,8 @@ leaves without a human; a `CLOSE_MATCH` cannot be approved with ECDSA alone; no 
 
 - Testnet prototype, not audited. The ML-DSA verifier is experimental third-party code.
 - Name similarity (a `CLOSE_MATCH` on the supplier's name) is not checked on-chain; only addresses are.
+- A declaration proves which key named an address, not who holds ACME's identity key or how well ACME was vetted: the
+  new-address hold and the owner's call are where a stolen supplier key is caught.
 - The bench uses a synthetic invoice dataset; numbers are for these 160 invoices, at effort `low`.
 - The paymaster rate is fixed by its owner (no oracle on the testnet).
 
@@ -239,7 +267,7 @@ not call `payInvoice` or change the account's balance, session or pending queue.
 Deploy the updated GuardedAccount using the existing Aevum deployment procedure and set up its policy and supplier.
 Point the dashboard configuration at the new account and its starting block. The published account is immutable.
 Set `ALLOWANCE_TRIAL_ACCOUNT` to the updated account address and deploy the trial contract from `contracts/`.
-Live since 5 Dec: account [`0x09667e843eC3320f502b68B89A127d2fa0e27739`](https://explorer-test.qday.info/address/0x09667e843eC3320f502b68B89A127d2fa0e27739), InvoiceTrial [`0x18c023bD3424F138d17B18298C903461cA43241B`](https://explorer-test.qday.info/address/0x18c023bD3424F138d17B18298C903461cA43241B).
+Live since 5 Dec evening: account [`0xB0B90911AA24f5a09dd70817069CF219D4483229`](https://explorer-test.qday.info/address/0xB0B90911AA24f5a09dd70817069CF219D4483229), InvoiceTrial [`0x8f988C274063A6B1D0b9F80A49d52fa44c3b1187`](https://explorer-test.qday.info/address/0x8f988C274063A6B1D0b9F80A49d52fa44c3b1187).
 
 ```bash
 forge create src/InvoiceTrial.sol:InvoiceTrial --rpc-url https://rpc-test.qday.info \

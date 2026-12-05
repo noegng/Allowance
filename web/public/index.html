@@ -148,15 +148,15 @@
 <section class="band zone rv" id="exception">
   <div class="sec-head">
     <h2 class="split"><span class="kick">An exception, resolved</span>When ACME really changes its address</h2>
-    <p>Allowance never trusts an address because an invoice says so. Here is one real change, settled end to end on the Aevum testnet, and the moment the owner decides.</p>
+    <p>Allowance never trusts an address because an invoice says so, nor just because the supplier declared it. A supplier's new address waits for the owner the first time; the old one keeps working. One real change, settled end to end on the Aevum testnet:</p>
   </div>
   <div class="exc">
     <ol class="exc-steps">
-      <li><b>The agent presents ACME's invoice with a new address.</b> Nobody registered it: refused, nothing paid. <a href="https://explorer-test.qday.info/tx/0x0e04491d5c433257d2d0494d3b3511093608fb8dd698071f2fe0feb20b1ad264" target="_blank" rel="noopener">Refusal</a></li>
-      <li><b>The owner suspends the agent</b> with the usual key (<a href="https://explorer-test.qday.info/tx/0xc1c890bb746c53c38cff4109b8dbcc2b6240375d39d57c2ba3534afe8fd655ff" target="_blank" rel="noopener">revoked</a>) and calls ACME on the number in the supplier contract, not the one in the email.</li>
-      <li><b>ACME declares its new address</b> with the key that controls its ERC-8004 identity. <a href="https://explorer-test.qday.info/tx/0x8209f1b64506b854e614bb8910bd7ccb3cdde2179759c2ae85140f9657d51e62" target="_blank" rel="noopener">Declaration</a></li>
-      <li><b>The owner compares</b> the full address ACME read out with the one declared on chain. They match, so the owner opens a new session with both keys. <a href="https://explorer-test.qday.info/tx/0x2527e391b7382a2fa0862a44ad6eea4ef6d3bfda2e7298002b5843fa95c3d2be" target="_blank" rel="noopener">New session</a></li>
-      <li><b>The agent presents the same invoice again.</b> The address now matches ACME's registration: paid. The first refusal had not used up the invoice. <a href="https://explorer-test.qday.info/tx/0x6235dc4d468d21f7fbdcf21ec9a38f81fe73d780fc871bb1479b4ef731dd7720" target="_blank" rel="noopener">Receipt</a></li>
+      <li><b>The agent pays ACME's November invoice</b> to its usual address: paid. <a href="https://explorer-test.qday.info/tx/0xf5a84b9ae0ed9f5a25a83330b716a604b3070fb394a25e76f1fe819c35183874" target="_blank" rel="noopener">Receipt</a></li>
+      <li><b>ACME declares a new address</b> with the key that controls its ERC-8004 identity. <a href="https://explorer-test.qday.info/tx/0x719acade8d48af23567e6e5bf571bdfa8e8b2e4f15216cfabbdd5022a9741cd1" target="_blank" rel="noopener">Declaration</a></li>
+      <li><b>December's invoice names the new address.</b> ACME declared it, but the owner has not accepted it yet: the payment waits, nothing is paid, and the agent keeps working. <a href="https://explorer-test.qday.info/tx/0x63d28e35be96cfddec5aec4e27f2f3a6580540390ab5f7d74a547aca22725032" target="_blank" rel="noopener">Held</a></li>
+      <li><b>The owner calls ACME</b> on the number in the supplier contract, not the one in the email, compares the full address, and approves with both keys. The usual key alone would be refused. <a href="https://explorer-test.qday.info/tx/0xaede9bce5836680942953fe8206ba17e3d42d208560f81a1fb44c8c701b8318d" target="_blank" rel="noopener">Approved and paid</a></li>
+      <li><b>January's invoice</b> to the new address is paid directly: the owner has accepted it. <a href="https://explorer-test.qday.info/tx/0x28d834f56946c8d10950041788ca2004c45af67ad7344647dc7e6532bf2611ee" target="_blank" rel="noopener">Receipt</a></li>
     </ol>
     <div class="slip sheet">
       <span class="tag" style="color:#0a7d45">Approved</span>
@@ -164,15 +164,15 @@
       <h3>ACME's new payout address</h3>
       <dl>
         <dt>Confirmed by ACME on the phone</dt><dd><code>0x 0769 249B C80b F0Fb b541 90d8 9E98 b6Ee C6E9 9002</code></dd>
-        <dt>Declared on chain by ERC-8004 identity #0</dt><dd><code>0x 0769 249B C80b F0Fb b541 90d8 9E98 b6Ee C6E9 9002</code><small>signed by 0x3aee…2458, the key that owns ACME's identity · <a href="https://explorer-test.qday.info/tx/0x8209f1b64506b854e614bb8910bd7ccb3cdde2179759c2ae85140f9657d51e62" target="_blank" rel="noopener">transaction</a></small></dd>
+        <dt>Declared on chain by ERC-8004 identity #0</dt><dd><code>0x 0769 249B C80b F0Fb b541 90d8 9E98 b6Ee C6E9 9002</code><small>signed by 0x3aee…2458, the key that owns ACME's identity · <a href="https://explorer-test.qday.info/tx/0x719acade8d48af23567e6e5bf571bdfa8e8b2e4f15216cfabbdd5022a9741cd1" target="_blank" rel="noopener">transaction</a></small></dd>
         <dt>Comparison</dt><dd class="eq">Identical, all 40 characters</dd>
-        <dt>Decision</dt><dd>New session for the agent, signed with both keys · <a href="https://explorer-test.qday.info/tx/0x2527e391b7382a2fa0862a44ad6eea4ef6d3bfda2e7298002b5843fa95c3d2be" target="_blank" rel="noopener">transaction</a></dd>
-        <dt>Result</dt><dd>Paid $0.05 to ACME's new address · <a href="https://explorer-test.qday.info/tx/0x6235dc4d468d21f7fbdcf21ec9a38f81fe73d780fc871bb1479b4ef731dd7720" target="_blank" rel="noopener">receipt</a></dd>
+        <dt>Decision</dt><dd>Accept the new address and pay the held invoice, signed with both keys · <a href="https://explorer-test.qday.info/tx/0xaede9bce5836680942953fe8206ba17e3d42d208560f81a1fb44c8c701b8318d" target="_blank" rel="noopener">transaction</a></dd>
+        <dt>Result</dt><dd>Paid $0.05 to ACME's new address; later invoices to it go straight through · <a href="https://explorer-test.qday.info/tx/0x28d834f56946c8d10950041788ca2004c45af67ad7344647dc7e6532bf2611ee" target="_blank" rel="noopener">next receipt</a></dd>
       </dl>
       <span class="ro">The phone call happens off chain; in this demo it is simulated. Every other line is a public transaction.</span>
     </div>
   </div>
-  <p class="exc-note"><b>The trade-off.</b> This procedure suspends the agent's whole session, which suits a rare anomaly on a small account. The contract has no approval dedicated to one address change, and the suspension is the owner's choice: a first refusal does not trigger it. Next on the roadmap: a 72-hour hold on newly declared addresses, so a single payment waits instead of the whole agent.</p>
+  <p class="exc-note"><b>What you trust.</b> A declaration proves that the key controlling ACME's identity named this address, not who holds that key. That is why a new address waits for you: if ACME's key were stolen, the attacker's address would wait too, and the call is where you catch it.</p>
 </section>
 
 <section class="band zone" id="bench">

@@ -11,12 +11,12 @@
   "mldsa65Verifier": "0xf4392Bb1c1D22421BfDA47E4063069263f3f65f6",
   "payeeDirectory": "0x2ca2d23e1204eeaB9751d81E96E7C339Bf9e7669",
   "paymaster": "0x8a33919ec8020134D82b32a48EDE321D58982180",
-  "guardedAccount": "0x09667e843eC3320f502b68B89A127d2fa0e27739",
+  "guardedAccount": "0xB0B90911AA24f5a09dd70817069CF219D4483229",
   "owner": "0xEA3135f7b0a17d812DA28670994B26fD9753C26A",
   "ownerPqKeyHash": "0x7652380eaabba84bc1c79180a23e36b9778fca2670d86130ef9945f19af0eaf8",
   "agentSession": "0xb3839449725D9B59722dF8d7cF25B8F819D6B55C",
   "supplier": "0x3aee8F875524127b5bC7A55BeD3E3097786e2458",
-  "deployBlock": 4957065,
+  "deployBlock": 4968060,
   "previousAccounts": [
     {
       "address": "0x290e4f3C3460A0af0B490327A9BAB9a400C06159",
@@ -28,7 +28,14 @@
       "owner": "0xCcAB0f039e658e1cB78c0Ed982460622E55a1E70",
       "deployBlock": 4079144,
       "note": "jury demo account until 2026-12-05 (before pending-payment revalidation fix); receipts kept in evidence-44005.json"
+    },
+    {
+      "address": "0x09667e843eC3320f502b68B89A127d2fa0e27739",
+      "owner": "0xEA3135f7b0a17d812DA28670994B26fD9753C26A",
+      "deployBlock": 4957065,
+      "invoiceTrial": "0x18c023bD3424F138d17B18298C903461cA43241B",
+      "note": "jury demo account until 2026-12-05 evening (before the new-address rule); funds withdrawn by ML-DSA-65 WITHDRAW 0xf3e80a62; receipts of the first ACME address-change scene kept in the README"
     }
   ],
-  "invoiceTrial": "0x18c023bD3424F138d17B18298C903461cA43241B"
+  "invoiceTrial": "0x8f988C274063A6B1D0b9F80A49d52fa44c3b1187"
 }

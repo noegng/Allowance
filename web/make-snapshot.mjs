@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 
 const BASE = process.argv[2] || 'https://allowance-tau.vercel.app';
 // A verdict already recorded through the page's own form (look-alike, $0.05, TrialRecorded on InvoiceTrial).
-const RECEIPT = { tx: '0xaada22aed96d448ef5ab3af2813ba4dd8b57734c54ededfa6864307feb091677', what: 'look-alike ACME address, $0.05: would hold for approval' };
+const RECEIPT = { tx: '0x128fae66e75f44a7549de28ffd3e70a0030154b056866fe29f2d413a93a80dab', what: 'look-alike ACME address, $0.05: would hold for approval' };
 
 const get = (p) => fetch(BASE + p).then((r) => { if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`); return r.json(); });
 const [state, events, pending, bench] = await Promise.all(['/api/state', '/api/events', '/api/pending', '/api/bench'].map(get));

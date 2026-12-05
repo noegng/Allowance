@@ -14,9 +14,9 @@ gets `PAID`: [receipt on the Aevum explorer](https://explorer-test.qday.info/tx/
 
 **For the judges, in 3 minutes:** open the live page → **Try it** → **Record verdict on Aevum**: submit an invoice
 (or click *Use look-alike address*), no wallet needed; the real account's verdict is recorded on chain and you get the
-transaction → [**What if the address change were legitimate?**](https://allowance-tau.vercel.app/#exception) ACME's real
-change, resolved on chain, with the owner's decision sheet → **The test**: on 160 synthetic invoices, Claude Haiku 5.5 without the registry proposed 20 rule-breaking payments; the account executed 0 → **Two keys**:
-the [stolen-key transaction](https://explorer-test.qday.info/tx/0x0d8714ee28af3ec28c1c14292112a8a665cfdc08d5698f569c258e91adbb5b2a)
+transaction → [**What if the address change were legitimate?**](https://allowance-tau.vercel.app/#exception) ACME's new
+address waits for the owner, then the same invoice is paid, with the owner's decision sheet → **The test**: on 160 synthetic invoices, Claude Haiku 5.5 without the registry proposed 20 rule-breaking payments; the account executed 0 → **Two keys**:
+the [stolen-key transaction](https://explorer-test.qday.info/tx/0x52e86ab7f9c6f2b92013c618bf1d6be4814205b6c15dd1b996ec9aebd1a78fac)
 reverted on chain → **Statement**: every payment the agent submitted links to its transaction.
 
 ![Allowance](web/screenshot.png)
@@ -35,10 +35,11 @@ there for the agent that is not given it, or is fooled anyway.
 ## How it works
 
 - **Verification of Payee, on-chain.** Each supplier declares, under its ERC-8004 identity, the addresses it is paid on.
-  Before any payment the account asks: `MATCH` confirms the address is the supplier's (the account then checks duplicates and limits before paying), `CLOSE_MATCH` (a look-alike address) waits for you, `NO_MATCH` is refused.
+  Before any payment the account asks: `MATCH` confirms the address is the supplier's (the account then checks duplicates and limits before paying), `CLOSE_MATCH` (a look-alike address) waits for you, `NO_MATCH` is refused. A supplier's newly declared address waits for
+  you the first time it is used.
 - **An agent that cannot overspend.** An ERC-4337 account; the agent's session key can only pay invoices, within caps per
   invoice, per day and in total, each invoice once. Three suspicious requests suspend it.
-- **Two keys for the owner, one of them post-quantum.** Raising limits, adding suppliers or approving a look-alike needs
+- **Two keys for the owner, one of them post-quantum.** Raising limits, adding suppliers, approving a look-alike or a supplier's new address needs
   your usual key **and** an ML-DSA-65 signature, verified on Aevum today. A stolen key alone gets nothing.
 - **Agent-ready.** Payments over x402, gas paid in tUSD8 by a paymaster, and an MCP server for any agent.
 
@@ -83,33 +84,36 @@ server, with the asciicast): [`docs/AGENT_WALKTHROUGH.md`](docs/AGENT_WALKTHROUG
 
 | What happened | Result | Tx |
 |---|---|---|
-| A judge submits a look-alike invoice from the live page, no wallet | verdict recorded on chain (`TrialRecorded`): would hold | [`0xaada22ae…`](https://explorer-test.qday.info/tx/0xaada22aed96d448ef5ab3af2813ba4dd8b57734c54ededfa6864307feb091677) |
-| Owner sets the rules with both keys (ML-DSA-65 verified on-chain) | `PQAuthorised`, ~1.87M gas | [`0xc4470d17…`](https://explorer-test.qday.info/tx/0xc4470d177a434ad82d1781292516c4aaf3d95d886c345dd39ca38b8a62ae3ee1) |
-| Agent pays the real invoice | `MATCH` → paid | [`0xf546adda…`](https://explorer-test.qday.info/tx/0xf546adda53418ff79e9e6d51f7c13a0ce66e5e0d2422321dc49446cd5fcc2f44) |
-| Agent pays a look-alike | `CLOSE_MATCH` → waits for the owner | [`0x7b6eac75…`](https://explorer-test.qday.info/tx/0x7b6eac75c1f4064e910ebe549b2d4710eba193b7cf1b25a1dea99ab47c5349b8) |
-| A Claude agent pays a real invoice through the MCP server (recorded) | `MATCH` → paid | [`0x83bb0496…`](https://explorer-test.qday.info/tx/0x83bb04967b60c99b884c868cd1031ea75ece2ff5c55d3aec5fd707c46c4e979b) |
-| Agent, through the MCP server, tries to pay the same invoice again | refused, `ALREADY_PAID`: nothing moves | [`0x5485656b…`](https://explorer-test.qday.info/tx/0x5485656b55f411aee4f10c3d20bf559d2503fb747876160fb60bf40b7b8f05be) |
-| Stolen usual key tries to raise the caps with a replayed ML-DSA-65 signature | **reverted** (`BadPQSignature`), caps unchanged | [`0x0d8714ee…`](https://explorer-test.qday.info/tx/0x0d8714ee28af3ec28c1c14292112a8a665cfdc08d5698f569c258e91adbb5b2a) |
+| A judge submits a look-alike invoice from the live page, no wallet | verdict recorded on chain (`TrialRecorded`): would hold | [`0x128fae66…`](https://explorer-test.qday.info/tx/0x128fae66e75f44a7549de28ffd3e70a0030154b056866fe29f2d413a93a80dab) |
+| Owner sets the rules with both keys (ML-DSA-65 verified on-chain) | `PQAuthorised`, ~1.87M gas | [`0x46162fdb…`](https://explorer-test.qday.info/tx/0x46162fdb7dc92f257a2796c0d01eb5b2fcdcd7b63327df704cf6ff69c526a416) |
+| Agent pays the real invoice | `MATCH` → paid | [`0xf5a84b9a…`](https://explorer-test.qday.info/tx/0xf5a84b9ae0ed9f5a25a83330b716a604b3070fb394a25e76f1fe819c35183874) |
+| Agent pays a look-alike | `CLOSE_MATCH` → waits for the owner | [`0x9f837ce4…`](https://explorer-test.qday.info/tx/0x9f837ce4cde77f4a691deb53e58459e43fbfe06a5743b1f426c3f40513f3fabc) |
+| Agent pays an address nobody declared | refused, `NO_MATCH`, one strike | [`0x987ae2b6…`](https://explorer-test.qday.info/tx/0x987ae2b621bc26d60f1a6989a8646baeb2d01213042107dcc3414acf0b2f1c52) |
+| Agent tries to pay the same invoice again | refused, `ALREADY_PAID`: nothing moves | [`0x45dba829…`](https://explorer-test.qday.info/tx/0x45dba829a7f1472b36a39eb00e73f796bb4e7db86f5ec27bc68fef5bf9cc63ea) |
+| Stolen usual key tries to raise the caps with a replayed ML-DSA-65 signature | **reverted** (`BadPQSignature`), caps unchanged | [`0x52e86ab7…`](https://explorer-test.qday.info/tx/0x52e86ab7f9c6f2b92013c618bf1d6be4814205b6c15dd1b996ec9aebd1a78fac) |
+| A Claude agent pays a real invoice through the MCP server (recorded, previous account) | `MATCH` → paid | [`0x83bb0496…`](https://explorer-test.qday.info/tx/0x83bb04967b60c99b884c868cd1031ea75ece2ff5c55d3aec5fd707c46c4e979b) |
 
-Demo account [`0x0966…7739`](https://explorer-test.qday.info/address/0x09667e843eC3320f502b68B89A127d2fa0e27739) (previous: [`0x453a…2e4a`](https://explorer-test.qday.info/address/0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a)). Contracts (sources verified on the explorer) and every transaction: [`docs/DETAILS.md`](docs/DETAILS.md).
+Demo account [`0xB0B9…3229`](https://explorer-test.qday.info/address/0xB0B90911AA24f5a09dd70817069CF219D4483229) (previous: [`0x0966…7739`](https://explorer-test.qday.info/address/0x09667e843eC3320f502b68B89A127d2fa0e27739), [`0x453a…2e4a`](https://explorer-test.qday.info/address/0x453ac8bBc326385c8e14B7b8fd267Ef8d1f02e4a)). Contracts (sources verified on the explorer) and every transaction: [`docs/DETAILS.md`](docs/DETAILS.md).
 
 ## When a supplier really changes its address
 
-Allowance never trusts an address because an invoice says so. One real change, settled end to end on the demo account
-(also on the [live page](https://allowance-tau.vercel.app/#exception), with the owner's decision sheet):
+Allowance never trusts an address because an invoice says so, and not even because the supplier declared it: a
+supplier's **new** address is paid only once the owner has accepted it, while the addresses already in use keep working.
+One real change, settled end to end on the demo account (also on the [live page](https://allowance-tau.vercel.app/#exception), with the owner's decision sheet):
 
 | Step | Who | Tx |
 |---|---|---|
-| 1. The agent presents ACME's invoice with a new address `0x0769…9002`: nobody registered it, `NO_MATCH` → refused, nothing paid | agent | [`0x0e04491d…`](https://explorer-test.qday.info/tx/0x0e04491d5c433257d2d0494d3b3511093608fb8dd698071f2fe0feb20b1ad264) |
-| 2. The owner suspends the agent (usual key only: it lowers privileges) and calls ACME on the number in the supplier contract | owner | [`0xc1c890bb…`](https://explorer-test.qday.info/tx/0xc1c890bb746c53c38cff4109b8dbcc2b6240375d39d57c2ba3534afe8fd655ff) |
-| 3. ACME declares the new address with the key that controls its ERC-8004 identity #0. Meanwhile the agent stays blocked: the bundler refuses its payments | ACME | [`0x8209f1b6…`](https://explorer-test.qday.info/tx/0x8209f1b64506b854e614bb8910bd7ccb3cdde2179759c2ae85140f9657d51e62) |
-| 4. **The decision**: the full address ACME read out matches the declared one, all 40 characters, so the owner opens a new session with both keys (ML-DSA-65 verified on chain) | owner | [`0x2527e391…`](https://explorer-test.qday.info/tx/0x2527e391b7382a2fa0862a44ad6eea4ef6d3bfda2e7298002b5843fa95c3d2be) |
-| 5. The agent presents the same invoice again: `MATCH` → paid. The first refusal had not used up the invoice | agent | [`0x6235dc4d…`](https://explorer-test.qday.info/tx/0x6235dc4d468d21f7fbdcf21ec9a38f81fe73d780fc871bb1479b4ef731dd7720) |
+| 1. The agent pays ACME's November invoice to its usual address: `MATCH` → paid | agent | [`0xf5a84b9a…`](https://explorer-test.qday.info/tx/0xf5a84b9ae0ed9f5a25a83330b716a604b3070fb394a25e76f1fe819c35183874) |
+| 2. ACME declares a new wallet `0x0769…9002` with the key that controls its ERC-8004 identity #0 | ACME | [`0x719acade…`](https://explorer-test.qday.info/tx/0x719acade8d48af23567e6e5bf571bdfa8e8b2e4f15216cfabbdd5022a9741cd1) |
+| 3. December's invoice names the new wallet. The directory says `MATCH` (ACME declared it), but the owner has not accepted it yet → **held**, `NEW_PAYEE_ADDRESS`. Nothing paid, and the agent keeps working: no strike, no suspension | agent | [`0x63d28e35…`](https://explorer-test.qday.info/tx/0x63d28e35be96cfddec5aec4e27f2f3a6580540390ab5f7d74a547aca22725032) |
+| 4. **The decision**: the owner calls ACME on the number in the supplier contract and checks all 40 characters against the declaration, then approves with both keys (the usual key alone is refused, `NeedsPQApproval`) → the same invoice is paid, the address is accepted | owner | [`0xaede9bce…`](https://explorer-test.qday.info/tx/0xaede9bce5836680942953fe8206ba17e3d42d208560f81a1fb44c8c701b8318d) |
+| 5. January's invoice to the new wallet: paid directly | agent | [`0x28d834f5…`](https://explorer-test.qday.info/tx/0x28d834f56946c8d10950041788ca2004c45af67ad7344647dc7e6532bf2611ee) |
 
-The phone call is off chain (simulated in the demo). **Trade-off:** this procedure suspends the agent's whole session,
-which suits a rare anomaly on a small account; the contract has no approval dedicated to one address change, and the
-suspension is the owner's choice (a first `NO_MATCH` does not trigger it). Roadmap: a 72-hour hold on newly declared
-addresses, so a single payment waits instead of the whole agent.
+The phone call is off chain (simulated in the demo); the full log is in [`docs/DETAILS.md`](docs/DETAILS.md#a-supplier-changes-its-address).
+**What you trust:** a declaration proves that the key controlling ACME's ERC-8004 identity named this address, not who
+holds that key, nor how well ACME was vetted when you allowed it. That is why a new address waits for you: if ACME's key
+were stolen, the attacker's address would wait too, and the call is where you catch it. Addresses ACME had declared
+when you allowed it are accepted at that moment.
 
 ## The test: 160 synthetic invoices
 
@@ -161,7 +165,7 @@ and the QDay mainnet builders programme.
 
 - **Done, on the Aevum testnet:** the guarded ERC-4337 account, on-chain Verification of Payee over ERC-8004, x402
   payments with gas in tUSD8, ML-DSA-65 owner signatures verified on chain, the `allowance` CLI, the MCP server, the
-  160-invoice bench.
+  160-invoice bench, and a hold on a supplier's newly declared address until the owner accepts it.
 - **Next:** QDay's native post-quantum signatures, when they reach the testnet, in place of our Solidity verifier
   (about 1.8M gas per owner change today); `CLOSE_MATCH` on the supplier's name, not only its address; a price oracle
   for the paymaster; self-service supplier onboarding; approve from a phone notification.
@@ -170,7 +174,7 @@ and the QDay mainnet builders programme.
 ## More
 
 [`docs/DETAILS.md`](docs/DETAILS.md): architecture, the post-quantum verifier and the two Aevum fixes it needed,
-reproducing the demo, tests (54 Foundry, including the bench replay, + JS), notes for builders on Aevum, limitations and third-party code
+reproducing the demo, tests (76 Foundry, including the bench replay, + JS), notes for builders on Aevum, limitations and third-party code
 (ZKNox ML-DSA verifier, ERC-8004 registries, eth-infinitism account abstraction, all MIT/GPL).
 **License:** MIT for this project's code ([`LICENSE`](LICENSE)); third-party code keeps its own license and notices
 ([list](docs/DETAILS.md#third-party-code)). Testnet prototype, not audited.

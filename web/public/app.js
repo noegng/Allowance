@@ -409,8 +409,8 @@ function wireBench() {
 }
 
 // ------------------------------------------------------------------ two keys
-const STOLEN_TX = '0xbb7cc742d747e7c516e92c14367057618227fe9fbddcfc12fe5e84a986dfae0b';
-const OWNER_TX = '0x2518c843883e3e8adfca473ddb9df1d6ba2351109f5fb177975362a731663b13';   // SET_POLICY, ECDSA + ML-DSA-65
+const STOLEN_TX = '0x52e86ab7f9c6f2b92013c618bf1d6be4814205b6c15dd1b996ec9aebd1a78fac';
+const OWNER_TX = '0x46162fdb7dc92f257a2796c0d01eb5b2fcdcd7b63327df704cf6ff69c526a416';   // SET_POLICY, ECDSA + ML-DSA-65
 function wireKeys() {
   $('#thiefTx').href = ex('tx/' + STOLEN_TX);
   const pq = EV.find((e) => e.name === 'PQAuthorised' && e.op === 'SET_POLICY'); $('#ownerTx').href = ex('tx/' + (pq ? pq.tx : OWNER_TX));
