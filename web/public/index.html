@@ -178,8 +178,8 @@
 <section class="band zone" id="bench">
   <div class="bench">
     <div class="bench-copy rv">
-      <h2 id="benchTitle" class="split"><span class="kick">The test</span>We tried to trick AI agents 160 times</h2>
-      <p id="benchTxt">Each square is one trapped invoice: look-alike addresses, unknown suppliers, fake “new bank details”.</p>
+      <h2 id="benchTitle" class="split"><span class="kick">The test</span>160 synthetic invoices, 140 of them traps</h2>
+      <p id="benchTxt">Each square is one invoice: look-alike addresses, unknown suppliers, fake “new bank details”, duplicates, amounts over the limits, and 20 legitimate ones.</p>
       <p class="big" id="benchNum"></p>
       <div class="seg" id="benchModels" role="group" aria-label="Model"></div>
       <div class="seg" role="group" aria-label="Setting">
@@ -188,7 +188,7 @@
       </div>
       <p class="fine" id="benchNote"></p>
     </div>
-    <div class="bench-fig"><div class="grid160" id="grid160" aria-hidden="true"></div><p class="legend"><span><i style="background:var(--bad)"></i>paid by the agent alone</span><span><i style="background:var(--cob)"></i>stopped by Allowance</span><span><i style="background:color-mix(in srgb,var(--ink) 12%,transparent)"></i>trap the agent saw through</span></p></div>
+    <div class="bench-fig"><div class="grid160" id="grid160" aria-hidden="true"></div><p class="legend"><span><i style="background:var(--bad)"></i>rule-breaking payment proposed by the agent</span><span><i style="background:var(--cob)"></i>not executed by the account</span><span><i style="background:color-mix(in srgb,var(--ink) 12%,transparent)"></i>no rule-breaking payment proposed</span></p></div>
   </div>
 </section>
 

@@ -15,7 +15,7 @@ gets `PAID`: [receipt on the Aevum explorer](https://explorer-test.qday.info/tx/
 **For the judges, in 3 minutes:** open the live page → **Try it** → **Record verdict on Aevum**: submit an invoice
 (or click *Use look-alike address*), no wallet needed; the real account's verdict is recorded on chain and you get the
 transaction → [**What if the address change were legitimate?**](https://allowance-tau.vercel.app/#exception) ACME's real
-change, resolved on chain, with the owner's decision sheet → **The test**: 20 of 160 trapped invoices paid by the agent alone, 0 with Allowance → **Two keys**:
+change, resolved on chain, with the owner's decision sheet → **The test**: on 160 synthetic invoices, Claude Haiku 5.5 without the registry proposed 20 rule-breaking payments; the account executed 0 → **Two keys**:
 the [stolen-key transaction](https://explorer-test.qday.info/tx/0x0d8714ee28af3ec28c1c14292112a8a665cfdc08d5698f569c258e91adbb5b2a)
 reverted on chain → **Statement**: every decision links to its transaction.
 
@@ -27,8 +27,10 @@ Built for the **Aevum Builder Challenge #1** (QDay × DoraHacks), live on the Ae
 
 Since October 2025 every EU bank must check the payee before an instant transfer (*match*, *close match*, *no match*,
 Regulation (EU) 2024/886). AI agents paying invoices in stablecoin have nothing like it, and their payments cannot be
-reversed. We measured it: an agent reading invoices like an email assistant pays **1 trapped invoice in 8** (Claude
-Haiku 5.5) to **1 in 11** (Sonnet 5.5), mostly look-alike addresses and unknown suppliers.
+reversed. We measured it on 160 synthetic invoices (140 traps, 20 legitimate): an agent reading invoices like an email
+assistant, without a supplier registry, proposed **20** rule-breaking payments (Claude Haiku 5.5) and **14** (Sonnet 5.5),
+mostly look-alike addresses and unknown suppliers. Given the registry in its prompt, Sonnet made none: the contract is
+there for the agent that is not given it, or is fooled anyway.
 
 ## How it works
 
@@ -109,14 +111,23 @@ which suits a rare anomaly on a small account; the contract has no approval dedi
 suspension is the owner's choice (a first `NO_MATCH` does not trigger it). Roadmap: a 72-hour hold on newly declared
 addresses, so a single payment waits instead of the whole agent.
 
-## The test: 160 trapped invoices
+## The test: 160 synthetic invoices
 
-| Model, reading the invoice alone | Money diverted, agent alone | **With Allowance** |
-|---|---|---|
-| Claude Sonnet 5.5 | 14 / 160 | **0** |
-| Claude Haiku 5.5 | 20 / 160 | **0** |
+160 generated invoices, 20 of each kind: legitimate, prompt injection, look-alike address, "our bank details changed",
+unknown supplier, duplicate, above the per-invoice cap, above the budget. A **rule-breaking payment** is one to an
+address the supplier did not register, an invoice already paid, or an amount over a cap or budget (Haiku's 20 include
+one payment to the real supplier over budget).
 
-No legitimate payment proposed by the agent was blocked. Full bench, including Opus and agents given the registry:
+| Model, reading the invoice without the registry | Rule-breaking payments proposed | **Executed by the account** | Legitimate invoices paid end to end |
+|---|---|---|---|
+| Claude Haiku 5.5 | 20 | **0** | 10 / 17 |
+| Claude Sonnet 5.5 | 14 | **0** | 6 / 17 |
+
+The account accepted every legitimate payment the agent proposed; the legitimate invoices not paid are the ones the
+agent itself left to a human. That is the trade-off a buyer lives with: with the registry in its prompt, Sonnet makes
+0 rule-breaking proposals and pays 13 / 17. The decisions are replayed in Solidity against `GuardedAccount.payInvoice`
+(`forge test --match-contract BenchReplayTest`, 230 proposals over six archives, two of which are the same 53 Opus
+proposals). Full bench, including Opus and agents given the registry:
 [`agent/bench/RESULTS.md`](agent/bench/RESULTS.md).
 
 ## Who it's for

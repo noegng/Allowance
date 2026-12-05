@@ -355,13 +355,15 @@ function renderSlips() {
     : `${open.length ? `<div class="phone-col">${phone(open.slice(0, 1).map(card).join(''))}<p class="fine">What the owner sees on their phone.</p></div>` : ''}<div class="done-col">${[...open.slice(1), ...done].map(card).join('')}</div>`;
 }
 
-// ------------------------------------------------------------------ 160 trapped invoices, filled by the scroll
+// ------------------------------------------------------------------ 160 synthetic invoices, filled by the scroll
 let B = null, bModel = 0, bManual = null, lastGuard = null, waveT = 0, counting = false;
 function countRun(el, from, to, of) {
   counting = true; const t0 = performance.now(), ms = 1100;
   const f = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = `${Math.round(from + (to - from) * e)} of ${of}`; if (k < 1) requestAnimationFrame(f); else counting = false; };
   requestAnimationFrame(f);
 }
+// legitimate invoices paid end to end / expected, from the Solidity replay (agent/bench/RESULTS.md)
+const LEGIT = { 'Claude Haiku 5.5': '10 of 17', 'Claude Sonnet 5.5': '6 of 17' };
 function benchData(rows) {
   const name = (m) => ({ 'claude-sonnet-5-5': 'Claude Sonnet 5.5', 'claude-haiku-5-5': 'Claude Haiku 5.5', 'claude-opus-5-5': 'Claude Opus 5.5' }[m] || m);
   const num = (s) => Number(String(s).split('/')[0]);
@@ -388,8 +390,8 @@ function paintBench(progress) {
   } else if (!counting) n.textContent = `${target} of ${d.n}`;
   lastGuard = guard; n.className = 'big ' + (guard ? 'ok' : 'bad');
   $('#benchTxt').innerHTML = guard
-    ? `With Allowance, <b>none</b> of the trapped invoices got paid, and no real invoice was blocked.`
-    : `${esc(d.model)}, reading invoices the way an email assistant does, paid <b>${d.fooled}</b> trapped invoices: about one in ${Math.round(d.n / d.fooled)}.`;
+    ? `The account executed <b>none</b> of them, and accepted every legitimate payment the agent proposed${LEGIT[d.model] ? ` (${LEGIT[d.model]} legitimate invoices paid end to end; the agent left the rest to a human)` : ''}.`
+    : `${esc(d.model)}, reading invoices the way an email assistant does, without the supplier registry, proposed <b>${d.fooled}</b> rule-breaking payments: wrong address, duplicate or over budget.`;
   $('#benchNote').textContent = B.opus !== null ? `Told about the supplier registry, agents rarely fall for it (Claude Opus 5.5: ${B.opus} of 160). Allowance doesn't count on the agent being careful.` : '';
 }
 function benchProgress() {
