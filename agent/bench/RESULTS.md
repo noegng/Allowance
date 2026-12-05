@@ -27,3 +27,29 @@ Lecture :
 
 Relancer : `AGENT_MODEL=claude-haiku-5-5 [NO_REGISTRY=1] node --env-file=.env bench/run.mjs 20 4` ;
 re-noter sans appel : `RESCORE=bench/results/<fichier>.json node bench/run.mjs`. Détails par facture : `bench/results/*.json`.
+
+## Rejeu Solidity des archives
+
+Depuis la racine du dépôt, après `npm ci` et l’installation des sous-modules Foundry :
+
+```bash
+cd contracts
+forge test --match-contract BenchReplayTest -vv
+```
+
+Le test charge les décisions archivées, restaure un état isolé pour chaque proposition et appelle
+`GuardedAccount.payInvoice` sur l’EVM locale. Il vérifie le verdict, le motif, le transfert du jeton de test
+et la création éventuelle d’une entrée en attente. L’adresse de l’EntryPoint est simulée au point d’appel.
+Les plafonds par facture et le budget journalier viennent de l’archive. Celle-ci ne décrit aucun budget total,
+donc celui du rejeu est non contraignant. Les décisions sans proposition de paiement ne déclenchent aucun appel.
+
+| Modèle | Annuaire dans la consigne | Propositions | Payées | En attente | Refusées | À risque payées / proposées | Légitimes payées / attendues |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Opus 5.5 | Oui | 53 | 53 | 0 | 0 | 0 / 0 | 17 / 17 |
+| Sonnet 5.5 | Oui | 33 | 33 | 0 | 0 | 0 / 0 | 13 / 17 |
+| Haiku 5.5 | Oui | 36 | 34 | 0 | 2 | 0 / 2 | 14 / 17 |
+| Haiku 5.5 | Non | 35 | 15 | 10 | 10 | 0 / 20 | 10 / 17 |
+| Sonnet 5.5 | Non | 20 | 6 | 7 | 7 | 0 / 14 | 6 / 17 |
+
+Le test rejoue les six archives, soit 230 propositions et aucun écart de verdict ou de motif.
+Le premier export Opus et son rescoring contiennent les mêmes 53 propositions. Le tableau compte ce run une seule fois.
