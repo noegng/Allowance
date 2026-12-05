@@ -699,3 +699,18 @@ svg.ic-agent .ac{stroke:var(--cob)}
 .judge-trial .cta { margin-top: 1rem; }
 .judge-trial button:disabled { opacity: .55; cursor: default; }
 .judge-trial [hidden] { display: none; }
+
+/* exception resolved */
+.exc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:start}
+.exc-steps{margin:0;padding-left:1.3em;display:grid;gap:14px;font-size:16px}
+.exc-steps li::marker{font:700 16px "Space Grotesk",Inter,sans-serif;color:var(--cob)}
+.exc-steps a{white-space:nowrap}
+.sheet dl{margin:12px 0 0;display:grid;gap:10px}
+.sheet dt{font-size:13px;color:#7b6e4e}
+.sheet dd{margin:2px 0 0;font-size:15px}
+.sheet code{font:600 14px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.02em;word-spacing:.15em}
+.sheet small{display:block;font-size:13px;color:#7b6e4e;margin-top:2px}
+.sheet dd.eq{color:#0a7d45;font-weight:700}
+.exc-note{margin-top:28px;font-size:15px;color:var(--soft);padding-right:max(0px,calc(100% - 90ch))}
+.exc-note b{color:var(--ink)}
+@media (max-width:860px){.exc{grid-template-columns:minmax(0,1fr)}}
