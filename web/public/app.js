@@ -357,7 +357,7 @@ function renderSlips() {
 }
 
 // ------------------------------------------------------------------ 160 synthetic invoices, filled by the scroll
-let B = null, bModel = 0, bManual = null, lastGuard = null, waveT = 0, counting = false;
+let B = null, bModel = 0, bManual = null, lastGuard = null, lastBench = '', waveT = 0, counting = false;
 function countRun(el, from, to, of) {
   counting = true; const t0 = performance.now(), ms = 1100;
   const f = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = `${Math.round(from + (to - from) * e)} of ${of}`; if (k < 1) requestAnimationFrame(f); else counting = false; };
@@ -379,6 +379,7 @@ function paintBench(progress) {
   if (g.children.length !== d.n) g.innerHTML = Array.from({ length: d.n }, (_, i) => `<i style="--d:${((i % 16) + Math.floor(i / 16)) * 26}ms"></i>`).join('');
   const guard = bManual !== null ? bManual : progress > .75;
   const shown = bManual !== null ? d.fooled : Math.round(d.fooled * Math.min(1, progress / .5));
+  const key = `${bModel}|${guard}|${shown}|${bManual}`; if (key === lastBench) return; lastBench = key;
   const lit = new Set(order.slice(0, shown));
   [...g.children].forEach((c, i) => { c.className = lit.has(i) ? (guard ? 'saved' : 'bad') : ''; });
   $('#benchModels').innerHTML = B.alone.map((x, i) => `<button data-i="${i}" aria-pressed="${i === bModel}">${x.model}</button>`).join('');
@@ -501,9 +502,11 @@ function wireHero() {
   document.querySelectorAll('.intro,.outro,#bench').forEach((b) => b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); b.style.setProperty('--mx', e.clientX - r.left + 'px'); b.style.setProperty('--my', e.clientY - r.top + 'px'); }));
   // chapters: progress line + the current one underlined
   const strip = $('.strip'), links = [...document.querySelectorAll('.chap a')];
-  let raf = 0; const prog = () => { const h = document.documentElement.scrollHeight - innerHeight; strip.style.setProperty('--p', h > 0 ? (scrollY / h).toFixed(4) : 0);
-    let cur = null; links.forEach((a) => { const t = document.querySelector(a.getAttribute('href')); if (t && t.getBoundingClientRect().top < innerHeight * .4) cur = a; });
-    links.forEach((a) => a.classList.toggle('on', a === cur)); };
+  const targets = links.map((a) => document.querySelector(a.getAttribute('href')));
+  let raf = 0, lastCur; const prog = () => { const h = document.documentElement.scrollHeight - innerHeight;
+    let cur = null; targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top < innerHeight * .4) cur = links[i]; });   // reads first, writes after
+    strip.style.setProperty('--p', h > 0 ? (scrollY / h).toFixed(4) : 0);
+    if (cur !== lastCur) { lastCur = cur; links.forEach((a) => a.classList.toggle('on', a === cur)); } };
   addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(prog); }, { passive: true }); prog();
 }
 function fillCards() {
